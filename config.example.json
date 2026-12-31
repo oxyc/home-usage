@@ -2,7 +2,9 @@
   "homes": {"ROCHA": "Beach house", "": "Flat"},
   "internet": {"home": "Beach house", "limit_gb": 500},
   "links": [
-    {"name": "Home Assistant", "url": "https://ha.example.com", "note": "Lights and sensors"},
-    {"name": "Cameras", "note": "Not ready yet"}
+    {"name": "Home Assistant", "icon": "home", "url": "https://ha.example.com", "note": "Lights and sensors"},
+    {"name": "UTE", "icon": "bolt", "url": "https://portal.ute.com.uy/clientes/tramites-y-servicios/servicios-en-linea", "note": "Bills and tariff"},
+    {"name": "Mi Antel", "icon": "globe", "url": "https://mi.antel.com.uy", "note": "Bills and data left"},
+    {"name": "Cameras", "icon": "camera", "note": "Not ready yet"}
   ]
 }

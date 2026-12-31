@@ -2,5 +2,6 @@
 config.json
 usage.db*
 usage.html
+icons/
 
 __pycache__/

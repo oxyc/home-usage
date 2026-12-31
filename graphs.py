@@ -1,7 +1,9 @@
 """Builds usage.html from usage.db and config.json. Run it with python3; it needs nothing else."""
 
+import base64
 from datetime import datetime
 import json
+import mimetypes
 from pathlib import Path
 import sqlite3
 import sys
@@ -9,10 +11,11 @@ import sys
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parent / "ha-ute-usage/custom_components/ute_usage"))
 from bands import band  # noqa: E402
+import insights  # noqa: E402
 
 VAT = 1.22
 # Pesos before VAT. "fixed" is per month and has no VAT. The charge for contracted power is left out:
-# it is the same on every tariff.
+# it is the same on every tariff. Before 2025 UTE's doble and triple prices were only published as pictures.
 # 2025: https://portal.ute.com.uy/sites/default/files/docs/Pliego Tarifario Enero 2025.pdf
 # 2026: https://www.impo.com.uy/bases/decretos/339-2025
 # 2027: https://www.elobservador.com.uy/economia-y-empresas/ute-la-tarifa-consumo-basico-residencial-aumentara-casi-11-enero-n6068605
@@ -38,8 +41,8 @@ PEAKS = (17, 18, 19)
 
 
 def prices(day):
-    """Return the prices of a day's year, or of the nearest year with known ones."""
-    return PRICES[min(max(day[:4], min(PRICES)), max(PRICES))]
+    """Return the prices of a day's year, or the newest known ones. None before the first known year."""
+    return PRICES.get(min(day[:4], max(PRICES)))
 
 
 def compare(hours):
@@ -66,23 +69,50 @@ def home(db, place):
         (place,),
     ).fetchall()
     tariff = status[-1][1] if status[-1][1] in NAMES else "TRT"
-    days, months = {}, {}
+    usage, months = {}, {}
     for start, kwh in db.execute("SELECT start, kwh FROM hours WHERE place = ? ORDER BY start", (place,)):
-        # The peak hours can change. Hours from before the first reading get the first known ones.
-        peak = next((s[2] for s in reversed(status) if s[0][:10] <= start[:10]), status[0][2]) or 17
         hour = datetime.fromisoformat(start)
-        day = days.setdefault(start[:10], {"kwh": [None] * 24, "band": [None] * 24, "cost": 0})
-        day["kwh"][hour.hour] = round(kwh, 3)
-        day["band"][hour.hour] = band(hour, peak)
-        day["cost"] += kwh * prices(start)[tariff][band(hour, peak)] * VAT
+        usage.setdefault(start[:10], [None] * 24)[hour.hour] = round(kwh, 3)
         months.setdefault(start[:7], []).append((hour, kwh))
+    days = {}
+    for day, kwh in usage.items():
+        # The peak hours can change. Days from before the first reading get the first known ones.
+        peak = next((s[2] for s in reversed(status) if s[0][:10] <= day), status[0][2]) or 17
+        bands = [band(datetime.fromisoformat(f"{day}T{h:02}:00"), peak) for h in range(24)]
+        cost = None
+        if known := prices(day):
+            cost = {name: 0 for name in ("valle", "llano", "punta")}
+            for name, used in zip(bands, kwh):
+                cost[name] += (used or 0) * known[tariff][name] * VAT
+        days[day] = {
+            "kwh": kwh,
+            "bands": "".join(name[0] for name in bands),
+            "cost": cost and {name: round(pesos, 1) for name, pesos in cost.items()},
+            "steady": insights.steady(kwh),
+            "home": insights.is_home(kwh),
+            "lunch": insights.meal(kwh, insights.LUNCH, insights.AROUND_LUNCH),
+            "dinner": insights.meal(kwh, insights.DINNER, insights.AROUND_DINNER),
+        }
+    # A holiday home gets a list of the stays, and a home that people live in a list of the times it was empty
+    holiday_home = sum(day["home"] is True for day in days.values()) < len(days) / 2
     return {
         "days": days,
         "tariff": NAMES[tariff],
-        "months": {month: compare(hours) for month, hours in months.items()},
+        "stays": insights.stays(usage) if holiday_home else None,
+        "empty": [run for run in insights.runs(usage, False) if run["first"] != run["last"]],
+        "months": {month: compare(hours) for month, hours in months.items() if prices(month)},
         "bills": db.execute("SELECT due, pesos FROM bills WHERE place = ? ORDER BY due", (place,)).fetchall(),
         "next": dict(zip(("since", "kwh", "pesos"), status[-1][3:])),
     }
+
+
+def picture(link):
+    """Return a link with its picture inside, if it has one, so that the page stays one file."""
+    path = HERE / link.get("icon", "")
+    if not path.is_file():
+        return link
+    kind = mimetypes.guess_type(path)[0]
+    return {**link, "icon": f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()}"}
 
 
 def main():
@@ -91,7 +121,7 @@ def main():
     saved = {place for (place,) in db.execute("SELECT DISTINCT place FROM hours")}
     data = {
         "made": datetime.now().strftime("%-d %b %Y, %H:%M"),
-        "links": config["links"],
+        "links": [picture(link) for link in config["links"]],
         "homes": {place: home(db, place) for place in config["homes"].values() if place in saved},
         "internet": {
             "home": config["internet"]["home"],
