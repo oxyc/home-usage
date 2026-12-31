@@ -3,11 +3,6 @@
 # Running it again is safe.
 set -euo pipefail
 
-# Home routers don't always answer when they are asked for an address, and then the job can't find UTE
-install -d /etc/systemd/resolved.conf.d
-printf '[Resolve]\nDNS=1.1.1.1 9.9.9.9\nDomains=~.\n' >/etc/systemd/resolved.conf.d/home-usage.conf
-systemctl restart systemd-resolved
-
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
 apt-get install -y -qq --no-install-recommends ca-certificates git python3-venv sqlite3 tzdata

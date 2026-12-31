@@ -111,6 +111,19 @@ async def pull(username, password, db_file=DB, say=print):
                 say(f"{place}: {count} hours, from {first} to {last}.")
 
 
+async def patient_pull(username, password, waits=(30, 300, 1800)):
+    """Pull, and try again a few times, because home internet drops out now and then."""
+    for wait in waits:
+        try:
+            return await pull(username, password)
+        except api.InvalidLogin:
+            raise  # Trying a wrong password again and again could lock the account
+        except api.UteError as err:
+            print(f"{err}. Trying again in {wait} seconds.", flush=True)
+            await asyncio.sleep(wait)
+    await pull(username, password)
+
+
 async def _update(client, meter, db, place, say):
     """Add what is new, then go back in time until UTE has nothing older.
 
@@ -180,6 +193,6 @@ def saved_login():
 
 if __name__ == "__main__":
     try:
-        asyncio.run(ask_login() if "--login" in sys.argv else pull(*saved_login()))
+        asyncio.run(ask_login() if "--login" in sys.argv else patient_pull(*saved_login()))
     except api.UteError as err:
         raise SystemExit(f"Stopped: {err}")
