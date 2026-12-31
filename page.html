@@ -1053,6 +1053,15 @@ dark.addEventListener("change", drawAll);
 let width = innerWidth;
 addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; drawAll(); } });
 drawAll();
+
+// The browser may show an old copy, and the app on a phone stays open for days. So look for a newer page.
+async function newest() {
+  if (document.visibilityState !== "visible") return;
+  const made = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(r => r.ok ? r.headers.get("last-modified") : null, () => null);
+  if (made && new Date(made) > new Date(document.lastModified) && sessionStorage.made !== made) { sessionStorage.made = made; location.reload(); }
+}
+document.addEventListener("visibilitychange", newest);
+newest();
 </script>
 </body>
 </html>
