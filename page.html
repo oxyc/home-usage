@@ -647,6 +647,9 @@ $("links").append(...DATA.links.map(({ name, url, note, icon: key }) => {
 $("made").textContent = `Updated ${DATA.made}. UTE publishes each hour about a day late.`;
 document.querySelector(".filters").addEventListener("change", draw);
 dark.addEventListener("change", draw);
+// An app on the home screen stays open for days and has no reload button
+const opened = Date.now();
+document.addEventListener("visibilitychange", () => { if (!document.hidden && Date.now() - opened > 3600000) location.reload(); });
 let width = 0;
 new ResizeObserver(() => { if (document.body.clientWidth !== width) { width = document.body.clientWidth; draw(); } }).observe(document.body);
 </script>

@@ -56,6 +56,18 @@ sqlite3 usage.db "CREATE TABLE IF NOT EXISTS internet (day TEXT PRIMARY KEY, dow
 sqlite3 usage.db "INSERT OR REPLACE INTO internet VALUES ('2026-12-31', 12.5, 1.2)"
 ```
 
+## On your phone
+
+The page is one file, so any web server can show it, but keep it private. With [Tailscale](https://tailscale.com/) on
+the server and the phone, copy `usage.html` as `index.html` and `icon.png` into a folder of their own on the server, and
+run this there:
+
+```sh
+tailscale serve --bg --https=443 /srv/home-usage
+```
+
+Open `https://<server>.<tailnet>.ts.net/` in Safari, then Share → Add to Home Screen.
+
 ## Good to know
 
 - `usage.db`, `usage.html` and `config.json` show when you're home, so Git ignores them. Don't put the page on a public
