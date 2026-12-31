@@ -4,11 +4,14 @@ import base64
 from datetime import datetime
 import json
 import mimetypes
+import os
 from pathlib import Path
 import sqlite3
 import sys
 
 HERE = Path(__file__).parent
+# On a server the personal files are apart from the code
+DATA = Path(os.environ.get("HOME_USAGE_DATA", HERE))
 sys.path.insert(0, str(HERE.parent / "ha-ute-usage/custom_components/ute_usage"))
 from bands import band  # noqa: E402
 import insights  # noqa: E402
@@ -108,7 +111,7 @@ def home(db, place):
 
 def picture(link):
     """Return a link with its picture inside, if it has one, so that the page stays one file."""
-    path = HERE / link.get("icon", "")
+    path = DATA / link.get("icon", "")
     if not path.is_file():
         return link
     kind = mimetypes.guess_type(path)[0]
@@ -116,8 +119,8 @@ def picture(link):
 
 
 def main():
-    config = json.loads((HERE / "config.json").read_text())
-    db = sqlite3.connect(HERE / "usage.db")
+    config = json.loads((DATA / "config.json").read_text())
+    db = sqlite3.connect(DATA / "usage.db")
     saved = {place for (place,) in db.execute("SELECT DISTINCT place FROM hours")}
     data = {
         "made": datetime.now().strftime("%-d %b %Y, %H:%M"),
@@ -134,8 +137,8 @@ def main():
     }
     page = (HERE / "page.html").read_text()
     text = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
-    (HERE / "usage.html").write_text(page.replace("/*DATA*/null", text))
-    print(HERE / "usage.html")
+    (DATA / "usage.html").write_text(page.replace("/*DATA*/null", text))
+    print(DATA / "usage.html")
 
 
 main()

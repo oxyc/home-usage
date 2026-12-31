@@ -1,0 +1,23 @@
+[Unit]
+Description=Get the newest usage from UTE and build the page
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=usage
+# The job can only change this folder, not its own code
+StateDirectory=home-usage
+Environment=HOME_USAGE_DATA=/var/lib/home-usage
+ExecStart=/usr/bin/python3 /opt/home-usage/pull_ute.py
+# These run even when UTE fails, so that new code and settings always reach the page. "+" runs as root, who owns the
+# folder that is served.
+ExecStopPost=/usr/bin/python3 /opt/home-usage/graphs.py
+ExecStopPost=+/usr/bin/install -m 0644 /opt/home-usage/icon.png /srv/www/icon.png
+ExecStopPost=+/usr/bin/install -m 0644 /var/lib/home-usage/usage.html /srv/www/index.html
+# The first run can read years of history
+TimeoutStartSec=2h
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes

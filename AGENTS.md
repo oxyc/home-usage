@@ -14,6 +14,17 @@ README.md says how to set up and update. Questions about usage are best answered
 sqlite3 usage.db "SELECT place, substr(start,1,10) day, round(sum(kwh),1) FROM hours GROUP BY place, day ORDER BY day DESC LIMIT 14"
 ```
 
+Once it runs on a server, `usage.db` there is the newest one and the Mac's is an old copy. Ask the server:
+
+```sh
+ssh root@<server> 'incus exec home-usage -T -- sqlite3 -readonly /var/lib/home-usage/usage.db "SELECT max(start) FROM hours"'
+ssh root@<server> incus exec home-usage -- journalctl -u home-usage -n 30 --no-pager   # how the last updates went
+ssh root@<server> incus exec home-usage -- systemctl start home-usage                  # update now
+```
+
+- What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the UTE login. Test before
+  pushing. For a change now: `systemctl start home-usage-code` in the container.
+- `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
 - This repo is public. Never commit `config.json`, `usage.db` or `usage.html`, or put home names, addresses, account or
   ID numbers, or real usage in code, commits or screenshots. `example.png` has invented data.
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.

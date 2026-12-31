@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+# Runs inside the container as root: the first time from install.sh, later from update.sh when there is new code.
+# Running it again is safe.
+set -euo pipefail
+
+export DEBIAN_FRONTEND=noninteractive
+apt-get update -qq
+apt-get install -y -qq --no-install-recommends ca-certificates git python3-aiohttp python3-certifi sqlite3 tzdata
+
+# UTE's hours are in Uruguay's time
+ln -sf /usr/share/zoneinfo/America/Montevideo /etc/localtime
+
+for repo in ha-ute-usage home-usage; do
+  [ -d "/opt/$repo" ] || git clone -q "https://github.com/oxyc/$repo" "/opt/$repo"
+done
+
+id usage >/dev/null 2>&1 ||
+  useradd --system --user-group --no-create-home --home-dir /var/lib/home-usage --shell /usr/sbin/nologin usage
+install -d -o usage -g usage -m 0750 /var/lib/home-usage
+# The login goes here. New files get the group of the folder, so the job can read them and nobody else can.
+install -d -o root -g usage -m 2750 /etc/home-usage
+
+cd /opt/home-usage/deploy
+install -m 0644 ./*.service ./*.timer /etc/systemd/system/
+systemctl daemon-reload
+systemctl enable -q --now home-usage.timer home-usage-code.timer
+systemctl start --no-block home-usage.service
+echo "$(git -C /opt/ha-ute-usage rev-parse HEAD) $(git -C /opt/home-usage rev-parse HEAD)" >/opt/deployed

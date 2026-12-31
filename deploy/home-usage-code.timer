@@ -1,0 +1,10 @@
+[Unit]
+Description=Look for new code for the usage page every hour
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

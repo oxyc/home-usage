@@ -56,17 +56,36 @@ sqlite3 usage.db "CREATE TABLE IF NOT EXISTS internet (day TEXT PRIMARY KEY, dow
 sqlite3 usage.db "INSERT OR REPLACE INTO internet VALUES ('2026-12-31', 12.5, 1.2)"
 ```
 
-## On your phone
+## On a server and your phone
 
-The page is one file, so any web server can show it, but keep it private. With [Tailscale](https://tailscale.com/) on
-the server and the phone, copy `usage.html` as `index.html` and `icon.png` into a folder of their own on the server, and
-run this there:
+`deploy/` runs it in a small container on a server with [Incus](https://linuxcontainers.org/incus/), and everything
+updates by itself: the newest hours from UTE every morning, and new code from GitHub within the hour.
+[Tailscale](https://tailscale.com/) shows the page to your own devices only.
 
-```sh
-tailscale serve --bg --https=443 /srv/home-usage
-```
+1. Make an empty Debian 13 container called `home-usage`, and serve the folder that the page ends up in.
+   [homelab](https://github.com/oxyc/homelab) does both with Ansible (`incus_apps` and `ts_serve_folder`). By hand, on
+   the server:
 
-Open `https://<server>.<tailnet>.ts.net/` in Safari, then Share → Add to Home Screen.
+   ```sh
+   incus launch images:debian/13 home-usage
+   install -d -m 0700 /srv/home-usage
+   tailscale serve --bg --https=443 /srv/home-usage
+   ```
+
+2. On the Mac, with your `config.json` and `usage.db` in this folder:
+
+   ```sh
+   deploy/install.sh root@<server>
+   ```
+
+3. It ends with the command that asks for the UTE login. The login is saved in the container, only for this job.
+4. Open `https://<server>.<tailnet>.ts.net/` in Safari on the phone, then Share → Add to Home Screen.
+
+From then on the server has the newest `usage.db`. Run `install.sh` again after changing `config.json` or `icons/`,
+which aren't on GitHub.
+
+If you forked this, change the addresses in `deploy/provision.sh`. Whoever can push to that repo can run code where your
+UTE login is.
 
 ## Good to know
 
@@ -75,5 +94,6 @@ Open `https://<server>.<tailnet>.ts.net/` in Safari, then Share → Add to Home 
 - UTE publishes hours about a day late. How far back it goes depends on the meter, from months to more than four years.
   What you have saved stays in `usage.db`.
 - Prices are in `graphs.py`, from 2025 on. UTE changes them every January. Older usage is shown without a cost.
+- The page warns at the top when nothing new has come from UTE for a few days.
 - The password is only sent to UTE's own login address. This only reads.
 - UTE doesn't document this data and can change or close it without notice. This project is not affiliated with UTE.

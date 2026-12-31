@@ -4,13 +4,16 @@
 # ///
 """Saves UTE's hourly usage in usage.db. The first run takes minutes, later ones only fetch what is new.
 
-The login comes from the Mac's keychain (see README.md). It goes only to UTE.
+The login comes from the Mac's keychain, or on a server from a file that --login asks for and saves (see README.md).
+It goes only to UTE.
 """
 
 import asyncio
-from contextlib import closing
+from contextlib import asynccontextmanager, closing
 from datetime import date, datetime, timedelta
+from getpass import getpass
 import json
+import os
 from pathlib import Path
 import re
 import sqlite3
@@ -24,7 +27,11 @@ import certifi
 sys.path.insert(0, str(Path(__file__).parent.parent / "ha-ute-usage/custom_components/ute_usage"))
 import api  # noqa: E402
 
-DB = Path(__file__).parent / "usage.db"
+# On a server the personal files are apart from the code
+DATA = Path(os.environ.get("HOME_USAGE_DATA", Path(__file__).parent))
+DB = DATA / "usage.db"
+# Only on a server: the user name and the password, a line each. deploy/provision.sh makes the folder.
+LOGIN = Path("/etc/home-usage/ute-login")
 
 # UTE can fill in or correct hours later, so the last days are always read again
 REREAD = timedelta(days=7)
@@ -52,19 +59,26 @@ CREATE TABLE IF NOT EXISTS ute_complete (place TEXT PRIMARY KEY) WITHOUT ROWID;
 
 def place_of(address):
     """Return the name that config.json gives a meter. The address itself is never saved."""
-    homes = json.loads((Path(__file__).parent / "config.json").read_text())["homes"]
+    homes = json.loads((DATA / "config.json").read_text())["homes"]
     for part, place in homes.items():
         if part.upper() in address.upper():
             return place
     raise SystemExit('A meter matches nothing in "homes" in config.json.')
 
 
-async def pull(username, password, db_file=DB, say=print):
-    """Add everything new to the database."""
+@asynccontextmanager
+async def signed_in(username, password):
+    """Give a UTE client that is signed in."""
     connector = aiohttp.TCPConnector(ssl=ssl.create_default_context(cafile=certifi.where()))
     async with aiohttp.ClientSession(connector=connector) as session:
         client = api.UteClient(session, username, password)
         await client.login()
+        yield client
+
+
+async def pull(username, password, db_file=DB, say=print):
+    """Add everything new to the database."""
+    async with signed_in(username, password) as client:
         with closing(sqlite3.connect(db_file)) as db:
             db.executescript(SCHEMA)
             with api._ute_errors():
@@ -139,8 +153,22 @@ async def _update(client, meter, db, place, say):
         db.execute("INSERT INTO ute_complete VALUES (?)", (place,))
 
 
-def keychain_login():
-    """Return the user name and password that the user saved in the keychain."""
+async def ask_login():
+    """Ask for the login, try it, and save it on the server if UTE accepts it."""
+    username = input("UTE user name: ").strip()
+    password = getpass("UTE password (nothing shows while you type): ")
+    async with signed_in(username, password):
+        LOGIN.write_text(f"{username}\n{password}\n")
+        LOGIN.chmod(0o640)
+    print("UTE accepts it. Saved.")
+
+
+def saved_login():
+    """Return the user name and password that the user saved."""
+    if LOGIN.parent.is_dir():
+        if not LOGIN.exists():
+            raise SystemExit("The UTE login isn't saved yet. Run pull_ute.py --login.")
+        return LOGIN.read_text().splitlines()
     item = ["security", "find-generic-password", "-s", "home-usage-ute"]
     details = subprocess.run(item, capture_output=True, text=True)
     if details.returncode:
@@ -152,6 +180,6 @@ def keychain_login():
 
 if __name__ == "__main__":
     try:
-        asyncio.run(pull(*keychain_login()))
+        asyncio.run(ask_login() if "--login" in sys.argv else pull(*saved_login()))
     except api.UteError as err:
         raise SystemExit(f"Stopped: {err}")
