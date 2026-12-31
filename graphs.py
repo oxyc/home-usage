@@ -39,8 +39,10 @@ PRICES = {
         "TRT": {"valle": 2.650, "llano": 5.354, "punta": 12.611, "fixed": 511.4},
     },
 }
-NAMES = {"TRD": "doble horario", "TRT": "triple horario"}
+NAMES = {"TRS": "simple", "TRD": "doble horario", "TRT": "triple horario"}
 PEAKS = (17, 18, 19)
+# The newest days also get what they would cost now, to tell what the next ones will cost
+RECENT = 14
 
 
 def prices(day):
@@ -48,45 +50,62 @@ def prices(day):
     return PRICES.get(min(day[:4], max(PRICES)))
 
 
+def simple(kwh, tariff):
+    """Return what a month's usage costs on the simple tariff, where it gets dearer in steps, with VAT."""
+    pesos, below = 0, 0
+    for limit, price in tariff["steps"]:
+        pesos += max(0, min(kwh, limit) - below) * price * VAT
+        below = limit
+    return pesos
+
+
 def compare(hours):
     """Return what the usage of one month costs on each tariff, with VAT and the fixed charge."""
     tariffs = prices(hours[0][0].isoformat())
-    simple, below, left = tariffs["TRS"]["fixed"], 0, sum(kwh for _, kwh in hours)
-    for limit, price in tariffs["TRS"]["steps"]:
-        simple += min(left, limit - below) * price * VAT
-        left, below = max(0, left - (limit - below)), limit
 
     def by_hour(tariff, peak):
         return tariff["fixed"] + sum(kwh * tariff[band(hour, peak)] * VAT for hour, kwh in hours)
 
     return [
-        simple,
+        tariffs["TRS"]["fixed"] + simple(sum(kwh for _, kwh in hours), tariffs["TRS"]),
         min(by_hour(tariffs["TRD"], peak) for peak in PEAKS),
         *(by_hour(tariffs["TRT"], peak) for peak in PEAKS),
     ]
 
 
-def home(db, place):
+def day_cost(day, kwh, month_kwh, tariff, peak, known):
+    """Return the price band of each hour, and the pesos of each band with VAT (None if the prices aren't known)."""
+    if tariff == "TRS":
+        # The steps count the whole month, so each kWh gets the month's average price
+        average = known and month_kwh and simple(month_kwh, known["TRS"]) / month_kwh
+        return ["simple"] * 24, known and {"simple": sum(v or 0 for v in kwh) * average}
+    bands = [band(datetime.fromisoformat(f"{day}T{h:02}:00"), peak) for h in range(24)]
+    if not known:
+        return bands, None
+    cost = {name: 0 for name in ("valle", "llano", "punta")}
+    for name, used in zip(bands, kwh):
+        cost[name] += (used or 0) * known[tariff][name] * VAT
+    return bands, cost
+
+
+def home(db, place, tariff_before):
     status = db.execute(
         "SELECT read_at, tariff, peak_start, bill_since, bill_kwh, bill_pesos FROM ute_status WHERE place = ? ORDER BY read_at",
         (place,),
     ).fetchall()
-    tariff = status[-1][1] if status[-1][1] in NAMES else "TRT"
+    tariff, peak_now = status[-1][1] if status[-1][1] in NAMES else "TRT", status[-1][2] or 17
     usage, months = {}, {}
     for start, kwh in db.execute("SELECT start, kwh FROM hours WHERE place = ? ORDER BY start", (place,)):
         hour = datetime.fromisoformat(start)
         usage.setdefault(start[:10], [None] * 24)[hour.hour] = round(kwh, 3)
         months.setdefault(start[:7], []).append((hour, kwh))
-    days = {}
+    days, today = {}, datetime.now().date().isoformat()
     for day, kwh in usage.items():
-        # The peak hours can change. Days from before the first reading get the first known ones.
-        peak = next((s[2] for s in reversed(status) if s[0][:10] <= day), status[0][2]) or 17
-        bands = [band(datetime.fromisoformat(f"{day}T{h:02}:00"), peak) for h in range(24)]
-        cost = None
-        if known := prices(day):
-            cost = {name: 0 for name in ("valle", "llano", "punta")}
-            for name, used in zip(bands, kwh):
-                cost[name] += (used or 0) * known[tariff][name] * VAT
+        # The tariff and the peak hours can change. UTE only tells the ones of now, so days from before the first
+        # reading get the first known ones, unless config.json knows better.
+        then = next((s[1:3] for s in reversed(status) if s[0][:10] <= day), (tariff_before or status[0][1], status[0][2]))
+        month = sum(used for _, used in months[day[:7]])
+        bands, cost = day_cost(day, kwh, month, then[0] if then[0] in NAMES else tariff, then[1] or 17, prices(day))
         days[day] = {
             "kwh": kwh,
             "bands": "".join(name[0] for name in bands),
@@ -96,11 +115,16 @@ def home(db, place):
             "lunch": insights.meal(kwh, insights.LUNCH, insights.AROUND_LUNCH),
             "dinner": insights.meal(kwh, insights.DINNER, insights.AROUND_DINNER),
         }
+    for day in list(days)[-RECENT:]:
+        month = sum(used for _, used in months[day[:7]])
+        _, cost = day_cost(day, usage[day], month, tariff, peak_now, prices(today))
+        days[day]["now"] = round(sum(cost.values()), 1)
     # A holiday home gets a list of the stays, and a home that people live in a list of the times it was empty
     holiday_home = sum(day["home"] is True for day in days.values()) < len(days) / 2
     return {
         "days": days,
         "tariff": NAMES[tariff],
+        "peak": peak_now,
         "stays": insights.stays(usage) if holiday_home else None,
         "empty": [run for run in insights.runs(usage, False) if run["first"] != run["last"]],
         "months": {month: compare(hours) for month, hours in months.items() if prices(month)},
@@ -122,10 +146,13 @@ def main():
     config = json.loads((DATA / "config.json").read_text())
     db = sqlite3.connect(DATA / "usage.db")
     saved = {place for (place,) in db.execute("SELECT DISTINCT place FROM hours")}
+    before = config.get("tariff_before", {})
     data = {
         "made": datetime.now().strftime("%-d %b %Y, %H:%M"),
         "links": [picture(link) for link in config["links"]],
-        "homes": {place: home(db, place) for place in config["homes"].values() if place in saved},
+        "homes": {
+            place: home(db, place, before.get(place)) for place in config["homes"].values() if place in saved
+        },
         "internet": {
             "home": config["internet"]["home"],
             "limit": config["internet"]["limit_gb"],

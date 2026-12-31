@@ -6,13 +6,14 @@ SQL.
 
 ![The page with invented data](example.png)
 
-It shows:
+It has one page per home, with a switch between them, and opens on the one you used last. It shows:
 
-- Usage per day or month, split into *valle*, *llano* and *punta*
+- What is worth a look: a bill that is due, a next bill that is much higher, or an empty home that uses more than before
+- A week, a month, a year or everything: usage, cost, and how it compares with the one before
 - Every hour of every day, which makes it easy to spot something that runs all day
-- Any single day, split into what runs for hours (a pool pump, a fridge) and what comes and goes (cooking, washing)
+- What runs for hours (a pool pump, a fridge) and what comes and goes (cooking, washing), or *valle*, *llano* and *punta*
+- Any single day, hour by hour
 - When somebody was home, and about when lunch and dinner were cooked. It guesses this from the usage alone
-- What stands out, such as how much is used while nobody is home
 - What each UTE tariff would have cost for the same usage, month by month
 - Your past UTE bills and the next one so far
 - Internet use per day, and how much of your monthly limit is gone
@@ -32,6 +33,8 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
 2. Copy `config.example.json` to `config.json` and fill it in:
    - `homes`: a part of the address that UTE has for the meter, such as the department, and the name you want to see.
      `""` matches every meter that nothing before it matched.
+   - `tariff_before`: only if a home changed tariff before you started. UTE only tells the one of now. For example
+     `{"Beach house": "TRS"}`, with `TRS` for simple, `TRD` for doble and `TRT` for triple. Later changes are noticed.
    - `internet`: which home it belongs to, and the monthly limit.
    - `links`: the apps at the top. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
      `basket`, `wifi`, `bolt` or `globe`, or the path of a picture, such as `icons/films.png`. Git ignores `icons/`.
@@ -94,6 +97,7 @@ UTE login is.
 - UTE publishes hours about a day late. How far back it goes depends on the meter, from months to more than four years.
   What you have saved stays in `usage.db`.
 - Prices are in `graphs.py`, from 2025 on. UTE changes them every January. Older usage is shown without a cost.
+- Costs are for the electricity with VAT. The fixed charge and the contracted power come on top.
 - The page warns at the top when nothing new has come from UTE for a few days.
 - The password is only sent to UTE's own login address. This only reads.
 - UTE doesn't document this data and can change or close it without notice. This project is not affiliated with UTE.
