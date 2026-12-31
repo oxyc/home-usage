@@ -16,7 +16,8 @@ done
 
 id usage >/dev/null 2>&1 ||
   useradd --system --user-group --no-create-home --home-dir /var/lib/home-usage --shell /usr/sbin/nologin usage
-install -d -o usage -g usage -m 0750 /var/lib/home-usage
+install -d -m 0750 /var/lib/home-usage
+chown -R usage: /var/lib/home-usage
 # The login goes here. New files get the group of the folder, so the job can read them and nobody else can.
 install -d -o root -g usage -m 2750 /etc/home-usage
 

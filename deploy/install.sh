@@ -23,7 +23,6 @@ send config.json icons
 in_container test -e /var/lib/home-usage/usage.db || send usage.db
 
 in_container bash -s <deploy/provision.sh
-in_container chown -R usage: /var/lib/home-usage
 
 echo "Done. If it has no UTE login yet:"
 echo "  ssh -t $host incus exec home-usage -t -- python3 /opt/home-usage/pull_ute.py --login"
