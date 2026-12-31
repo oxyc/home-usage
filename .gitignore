@@ -1,0 +1,6 @@
+# Personal: which homes, how much they use and when
+config.json
+usage.db*
+usage.html
+
+__pycache__/

@@ -1,0 +1,62 @@
+# Home usage
+
+A start page for home: links to your apps, and graphs of your electricity from [UTE](https://www.ute.com.uy/) and your
+internet use, in Uruguay. Everything is stored in one SQLite file that you keep, so you can also ask it anything with
+SQL.
+
+![The page with invented data](example.png)
+
+It shows:
+
+- Usage per day or month, split into *valle*, *llano* and *punta*
+- Every hour of every day, which makes it easy to spot something that runs all day
+- What each UTE tariff would have cost for the same usage, month by month
+- Your past UTE bills and the next one so far
+- Internet use per day, and how much of your monthly limit is gone
+
+## Set up
+
+You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac and [uv](https://docs.astral.sh/uv/).
+
+1. Clone this next to [ha-ute-usage](https://github.com/oxyc/ha-ute-usage), which has the code that reads from UTE:
+
+   ```sh
+   git clone https://github.com/oxyc/ha-ute-usage
+   git clone https://github.com/oxyc/home-usage
+   cd home-usage
+   ```
+
+2. Copy `config.example.json` to `config.json` and fill it in:
+   - `homes`: a part of the address that UTE has for the meter, such as the department, and the name you want to see.
+     `""` matches every meter that nothing before it matched.
+   - `internet`: which home it belongs to, and the monthly limit.
+   - `links`: the apps at the top. One without a `url` is shown as not ready.
+3. Save your UTE login in the keychain. The user name is your cédula, or the RUT for a company, without dots or
+   dashes. It asks for the password:
+
+   ```sh
+   security add-generic-password -U -s home-usage-ute -a <user name> -w
+   ```
+
+## Update
+
+```sh
+uv run pull_ute.py   # the first time takes several minutes, later ones seconds
+python3 graphs.py    # builds usage.html
+```
+
+Internet use has no script yet. Add the days yourself, for example from your router's monthly report:
+
+```sh
+sqlite3 usage.db "CREATE TABLE IF NOT EXISTS internet (day TEXT PRIMARY KEY, down_gb REAL, up_gb REAL)"
+sqlite3 usage.db "INSERT OR REPLACE INTO internet VALUES ('2026-12-31', 12.5, 1.2)"
+```
+
+## Good to know
+
+- `usage.db`, `usage.html` and `config.json` show when you're home, so Git ignores them. Don't put the page on a public
+  address.
+- UTE publishes hours about a day late and only keeps about a year or so. What you have saved stays in `usage.db`.
+- Prices are in `graphs.py`. UTE changes them every January.
+- The password is only sent to UTE's own login address. This only reads.
+- UTE doesn't document this data and can change or close it without notice. This project is not affiliated with UTE.

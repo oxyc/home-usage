@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f9f9f9" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)">
+<title>Home</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  :root {
+    color-scheme: light dark;
+    --page: light-dark(#f9f9f9, #0b0b0b);
+    --surface: light-dark(#ffffff, #191919);
+    --ink: light-dark(#191919, #efefef);
+    --ink-2: light-dark(#666666, #9c9c9c);
+    --grid: light-dark(#e7e7e7, #303030);
+    --axis: light-dark(#c2c2c2, #474747);
+    --ring: light-dark(rgba(11,11,11,.10), rgba(255,255,255,.10));
+    --llano: light-dark(#257de0, #338ced);
+    --punta: light-dark(#f47230, #e76624);
+    --valle: light-dark(#00b894, #00a888);
+    --down: var(--llano);
+    --up: var(--punta);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 64px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0; }
+  p { margin: 2px 0 0; color: var(--ink-2); }
+  nav { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin: 18px 0 28px; }
+  nav a { padding: 12px 16px; color: inherit; text-decoration: none; font-weight: 600; }
+  nav a:hover, nav a:focus-visible { border-color: var(--llano); }
+  nav a:not([href]) { background: none; border-style: dashed; border-color: var(--axis); color: var(--ink-2); }
+  nav small { display: block; color: var(--ink-2); font-size: 13px; font-weight: 400; }
+  .filters { display: flex; flex-wrap: wrap; gap: 20px; margin: 20px 0; }
+  .filters fieldset { display: flex; border: 0; padding: 0; margin: 0; }
+  .filters input { position: absolute; opacity: 0; }
+  .filters span { display: block; padding: 7px 14px; border: 1px solid var(--axis); margin-left: -1px; cursor: pointer; background: var(--surface); }
+  .filters label:first-of-type span { border-radius: 8px 0 0 8px; }
+  .filters label:last-of-type span { border-radius: 0 8px 8px 0; }
+  .filters input:checked + span { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+  .filters input:focus-visible + span { outline: 2px solid var(--llano); outline-offset: 2px; }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .tiles .card { padding: 14px 16px; }
+  .card { background: var(--surface); border: 1px solid var(--ring); border-radius: 12px; padding: 18px 20px; }
+  .tiles strong { display: block; font-size: 26px; font-weight: 600; line-height: 1.25; }
+  .tiles p { font-size: 13px; }
+  section.card { margin-top: 16px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 0 0; color: var(--ink-2); font-size: 13px; align-items: center; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; }
+  .legend .ramp { width: 120px; margin: 0 8px; }
+  .chart { margin-top: 12px; }
+  svg { display: block; width: 100%; }
+  svg text { fill: var(--ink-2); font-size: 12px; font-variant-numeric: tabular-nums; }
+  .hit:hover { fill: var(--ink); fill-opacity: .07; }
+  #tip { position: fixed; pointer-events: none; background: var(--surface); border: 1px solid var(--axis); border-radius: 8px; padding: 8px 11px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,.14); display: none; z-index: 2; }
+  #tip div { display: flex; align-items: center; gap: 8px; }
+  #tip div.head { color: var(--ink-2); }
+  #tip i { width: 12px; height: 2px; }
+  #tip b { font-weight: 600; }
+  #tip span { color: var(--ink-2); }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+  th, td { text-align: right; padding: 5px 14px 5px 0; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--ink-2); font-weight: 500; }
+  td.best { font-weight: 700; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Home</h1>
+  <nav id="links" aria-label="Apps"></nav>
+  <h2>Electricity and internet</h2>
+  <p id="made"></p>
+  <form class="filters">
+    <fieldset id="homes" aria-label="Home"></fieldset>
+    <fieldset aria-label="Period">
+      <label><input type="radio" name="range" value="30"><span>30 days</span></label>
+      <label><input type="radio" name="range" value="90" checked><span>90 days</span></label>
+      <label><input type="radio" name="range" value="0"><span>Everything</span></label>
+    </fieldset>
+  </form>
+  <div class="tiles" id="tiles"></div>
+
+  <section class="card">
+    <h2 id="use-title"></h2>
+    <div class="legend" id="use-legend"></div>
+    <div class="chart" id="use"></div>
+  </section>
+  <section class="card">
+    <h2>Every hour</h2>
+    <p>Each column is a day, from midnight at the top. A long unbroken band is something that runs for hours.</p>
+    <div class="legend" id="heat-legend"></div>
+    <div class="chart" id="heat"></div>
+  </section>
+  <section class="card">
+    <h2>A typical day, kWh per hour</h2>
+    <p id="typical-note"></p>
+    <div class="chart" id="typical"></div>
+  </section>
+  <section class="card">
+    <h2>What each tariff would have cost</h2>
+    <p>Pesos for the same usage, with VAT and the fixed charge. The charge for contracted power comes on top and is the same on all of them. Doble is with its best peak hours. The cheapest is bold.</p>
+    <div class="scroll" id="tariffs"></div>
+  </section>
+  <section class="card" id="bills-card">
+    <h2>UTE bills, pesos</h2>
+    <p>By the day each bill was due.</p>
+    <div class="chart" id="bills"></div>
+  </section>
+  <section class="card" id="net-card">
+    <h2 id="net-title"></h2>
+    <div class="legend" id="net-legend"></div>
+    <div class="chart" id="net"></div>
+  </section>
+  <section class="card">
+    <h2>The numbers</h2>
+    <details><summary id="table-name"></summary><div class="scroll" id="table"></div></details>
+    <details><summary>A typical day by hour</summary><div class="scroll" id="table-typical"></div></details>
+  </section>
+</main>
+<div id="tip" role="status"></div>
+<script>
+const DATA = /*DATA*/null;
+const BLUES = ["#cce3fd","#b6d5f8","#9dc8f7","#84b9f3","#6aabf1","#519ced","#338ced","#257de0","#2370cd","#1b64be","#1757ac","#0f4a96","#0e3d7e"];
+const BANDS = [["valle", "Valle, 00–07"], ["llano", "Llano"], ["punta", "Punta, the four expensive hours"]];
+const NET = [["down", "Download"], ["up", "Upload"]];
+const DAY = 86400000;
+const $ = id => document.getElementById(id);
+const dark = matchMedia("(prefers-color-scheme: dark)");
+const num = (v, digits = 0) => v.toLocaleString("en", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+const when = (day, opts) => new Date(day + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...opts });
+const dayName = day => when(day, { day: "numeric", month: "short" });
+const monthName = month => when(month + "-01", { month: "short", year: "numeric" });
+const hourName = h => String(h).padStart(2, "0") + ":00";
+const sum = list => list.reduce((a, b) => a + b, 0);
+
+function node(tag, text, cls) {
+  const el = document.createElement(tag);
+  if (text != null) el.textContent = text;
+  if (cls) el.className = cls;
+  return el;
+}
+
+function showTip(event, head, rows) {
+  const tip = $("tip");
+  tip.replaceChildren(node("div", head, "head"), ...rows.map(([value, label, color]) => {
+    const row = node("div");
+    if (color) { const key = node("i"); key.style.background = `var(--${color})`; row.append(key); }
+    row.append(node("b", value), node("span", label));
+    return row;
+  }));
+  tip.style.display = "block";
+  const x = event.clientX + 14, y = event.clientY + 14;
+  tip.style.left = Math.min(x, innerWidth - tip.offsetWidth - 8) + "px";
+  tip.style.top = (y + tip.offsetHeight > innerHeight ? event.clientY - tip.offsetHeight - 10 : y) + "px";
+}
+const hideTip = () => { $("tip").style.display = "none"; };
+
+function legend(el, series) {
+  el.replaceChildren(...series.map(([key, label]) => {
+    const item = node("span"), box = node("i");
+    box.style.background = `var(--${key})`;
+    item.append(box, label);
+    return item;
+  }));
+}
+
+function ticks(max) {
+  const raw = max / 4, size = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map(n => n * size).find(s => s >= raw);
+  const list = [];
+  for (let i = 0; i * step < max + step * .999; i++) list.push(i * step);
+  return { list, digits: Number.isInteger(step) ? 0 : step < .1 || step === .25 ? 2 : 1 };
+}
+
+// Stacked columns. items: {label, head, values: {key: number}, missing}
+function columns(el, items, series, unit, digits, labelEvery) {
+  const W = el.clientWidth, H = 260, L = 44, B = 24, T = 10, band = (W - L) / items.length;
+  const totals = items.map(i => sum(series.map(([k]) => i.values[k] || 0)));
+  const { list, digits: tickDigits } = ticks(Math.max(...totals, .001)), top = list.at(-1);
+  const y = v => T + (H - T - B) * (1 - v / top), wide = Math.min(24, Math.max(1, band - 2));
+  let out = "";
+  for (const t of list)
+    out += `<line x1="${L}" x2="${W}" y1="${y(t)}" y2="${y(t)}" stroke="var(--${t ? "grid" : "axis"})"/><text x="${L - 8}" y="${y(t) + 4}" text-anchor="end">${num(t, tickDigits)}</text>`;
+  items.forEach((item, i) => {
+    const x = L + i * band + (band - wide) / 2, shown = series.filter(([k]) => item.values[k] > 0);
+    let base = 0;
+    shown.forEach(([key], n) => {
+      const last = n === shown.length - 1, y0 = y(base), y1 = y(base += item.values[key]);
+      const height = Math.max(.5, y0 - y1 - (!last && y0 - y1 > 3 ? 2 : 0)), r = last ? Math.min(4, wide / 2, height) : 0;
+      out += `<path fill="var(--${key})" d="M${x} ${y0}v${-(height - r)}q0 ${-r} ${r} ${-r}h${wide - 2 * r}q${r} 0 ${r} ${r}v${height - r}z"/>`;
+    });
+    if (i % labelEvery === 0 && x < W - 30)
+      out += `<text x="${L + i * band + band / 2}" y="${H - 6}" text-anchor="middle">${item.label}</text>`;
+    out += `<rect class="hit" data-i="${i}" x="${L + i * band}" y="${T}" width="${band}" height="${H - T - B}" fill="transparent"/>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Column chart. The numbers are in the table at the end of the page.">${out}</svg>`;
+  el.onpointermove = e => {
+    const i = e.target.dataset?.i;
+    if (i == null) return hideTip();
+    const rows = series.map(([k, label]) => [`${num(items[i].values[k] || 0, digits)} ${unit}`, label, series.length > 1 && k]);
+    if (series.length > 1) rows.unshift([`${num(totals[i], digits)} ${unit}`, "in total"]);
+    showTip(e, items[i].head, rows);
+  };
+  el.onpointerleave = hideTip;
+}
+
+function heatmap(el, days, home) {
+  const W = el.clientWidth, L = 44, B = 24, row = 13, H = 24 * row + B, cell = (W - L) / days.length;
+  const all = days.flatMap(d => home.days[d]?.kwh.filter(v => v != null) ?? []).sort((a, b) => a - b);
+  const top = all[Math.floor(all.length * .99)] || 1, ramp = dark.matches ? [...BLUES].reverse() : BLUES;
+  const gap = cell > 6 ? 1 : 0;
+  let out = "";
+  for (let h = 0; h < 24; h += 4) out += `<text x="${L - 8}" y="${h * row + 11}" text-anchor="end">${hourName(h)}</text>`;
+  const every = Math.ceil(days.length / (W / 90));
+  days.forEach((day, i) => {
+    home.days[day]?.kwh.forEach((v, h) => {
+      if (v == null) return;
+      const color = ramp[Math.min(ramp.length - 1, Math.floor(v / top * ramp.length))];
+      out += `<rect x="${(L + i * cell).toFixed(2)}" y="${h * row}" width="${(cell - gap + (gap ? 0 : .3)).toFixed(2)}" height="${row - 1}" fill="${color}"/>`;
+    });
+    if (i % every === 0 && L + i * cell < W - 40) out += `<text x="${L + i * cell}" y="${H - 6}">${dayName(day)}</text>`;
+  });
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="Usage for every hour of every day">${out}</svg>`;
+  el.onpointermove = e => {
+    const box = el.getBoundingClientRect(), i = Math.floor((e.clientX - box.left - L) / cell), h = Math.floor((e.clientY - box.top) / row);
+    const v = home.days[days[i]]?.kwh[h];
+    if (v == null) return hideTip();
+    showTip(e, `${when(days[i], { weekday: "short", day: "numeric", month: "short" })}, ${hourName(h)}`, [[`${num(v, 2)} kWh`, home.days[days[i]].band[h]]]);
+  };
+  el.onpointerleave = hideTip;
+  const scale = node("span", null, "ramp"), box = node("i", null, "ramp");
+  box.style.background = `linear-gradient(90deg, ${ramp.join(",")})`;
+  $("heat-legend").replaceChildren("0", box, `${num(top, 1)} kWh or more in the hour`);
+}
+
+function table(el, head, rows) {
+  const t = node("table"), tr = node("tr");
+  tr.append(...head.map(h => node("th", h)));
+  t.append(tr, ...rows.map(r => { const line = node("tr"); line.append(...r.map(c => node("td", c))); return line; }));
+  el.replaceChildren(t);
+  return t;
+}
+
+function tariffs(el, months, last) {
+  const rows = Object.entries(months).reverse();
+  const t = table(el, ["Month", "Simple", "Doble", "Triple 17–21", "Triple 18–22", "Triple 19–23"],
+    rows.map(([month, costs]) => [monthName(month) + (last.startsWith(month) ? ", so far" : ""), ...costs.map(c => num(c))]));
+  rows.forEach(([, costs], i) => { t.rows[i + 1].cells[costs.indexOf(Math.min(...costs)) + 1].className = "best"; });
+}
+
+function calendar(from, to) {
+  const list = [];
+  for (let t = Date.parse(from); t <= Date.parse(to); t += DAY) list.push(new Date(t).toISOString().slice(0, 10));
+  return list;
+}
+
+function draw() {
+  const place = document.querySelector("[name=home]:checked").value, range = +document.querySelector("[name=range]:checked").value;
+  const home = DATA.homes[place], known = Object.keys(home.days), last = known.at(-1);
+  const everything = calendar(known[0], last), days = range ? everything.slice(-range) : everything, byMonth = days.length > 100;
+
+  // One item per day, or per month when there are many days
+  const groups = {};
+  for (const day of days) (groups[byMonth ? day.slice(0, 7) : day] ??= []).push(day);
+  const items = Object.entries(groups).map(([key, list]) => {
+    const values = { valle: 0, llano: 0, punta: 0 };
+    for (const d of list) home.days[d]?.kwh.forEach((v, h) => { if (v != null) values[home.days[d].band[h]] += v; });
+    return { label: byMonth ? monthName(key).replace(/ \d\d/, " ") : dayName(key), head: byMonth ? monthName(key) : when(key, { weekday: "long", day: "numeric", month: "short" }), values };
+  });
+  const width = $("use").clientWidth, every = byMonth ? Math.ceil(items.length / (width / 60)) : Math.ceil(items.length / (width / 80));
+
+  const total = {};
+  for (const [key] of BANDS) total[key] = sum(items.map(i => i.values[key]));
+  const kwh = total.valle + total.llano + total.punta;
+  const full = days.filter(d => home.days[d]?.kwh.every(v => v != null));
+  const average = Array.from({ length: 24 }, (_, h) => sum(full.map(d => home.days[d].kwh[h])) / (full.length || 1));
+  const cost = sum(days.map(d => home.days[d]?.cost ?? 0));
+  const quiet = full.map(d => Math.min(...home.days[d].kwh)).sort((a, b) => a - b)[Math.floor(full.length / 2)] ?? 0;
+
+  const tiles = [
+    ["Electricity used", `${num(kwh)} kWh`, `${dayName(days[0])} – ${when(last, { day: "numeric", month: "short", year: "numeric" })}`],
+    ["On an average day", `${num(sum(average), 1)} kWh`, `The quietest hour is usually ${num(quiet, 2)} kWh`],
+    [`Cost on ${home.tariff}`, `$ ${num(cost)}`, "With VAT, without the fixed charges"],
+  ];
+  if (home.next.pesos) tiles.push(["Next bill so far", `$ ${num(home.next.pesos)}`, `${num(home.next.kwh)} kWh since ${dayName(home.next.since)}, says UTE`]);
+  const net = DATA.internet, hasNet = place === net.home;
+  $("net-card").hidden = !hasNet;
+  if (hasNet) {
+    const newest = Object.keys(net.days).at(-1), month = newest.slice(0, 7);
+    const used = sum(Object.entries(net.days).filter(([d]) => d.startsWith(month)).map(([, v]) => v.down + v.up));
+    tiles.push([`Internet in ${when(newest, { month: "long" })}`, `${num(used)} GB`, `Of ${net.limit} GB, up to ${dayName(newest)}`]);
+    const netDays = calendar(range ? [days[0], Object.keys(net.days)[0]].sort().at(-1) : Object.keys(net.days)[0], newest);
+    $("net-title").textContent = "Internet, GB per day";
+    legend($("net-legend"), NET);
+    columns($("net"), netDays.map(d => ({ label: dayName(d), head: when(d, { weekday: "long", day: "numeric", month: "short" }), values: net.days[d] ?? {} })), NET, "GB", 2, Math.ceil(netDays.length / (width / 80)));
+  }
+  $("tiles").replaceChildren(...tiles.map(([label, value, note]) => {
+    const card = node("div", null, "card");
+    card.append(node("span", label), node("strong", value), node("p", note));
+    return card;
+  }));
+
+  $("use-title").textContent = byMonth ? "Electricity, kWh per month" : "Electricity, kWh per day";
+  legend($("use-legend"), BANDS);
+  columns($("use"), items, BANDS, "kWh", 1, every);
+  heatmap($("heat"), days, home);
+  $("typical-note").textContent = `The average of ${full.length} full days.`;
+  columns($("typical"), average.map((v, h) => ({ label: hourName(h), head: `${hourName(h)}–${hourName((h + 1) % 24)}`, values: { llano: v } })), [["llano", "on average"]], "kWh", 2, width < 700 ? 6 : 2);
+
+  tariffs($("tariffs"), home.months, last);
+  $("bills-card").hidden = !home.bills.length;
+  if (home.bills.length)
+    columns($("bills"), home.bills.map(([due, pesos]) => ({ label: when(due, { month: "short", year: "2-digit" }), head: `Due ${when(due, { day: "numeric", month: "short", year: "numeric" })}`, values: { llano: pesos } })), [["llano", ""]], "pesos", 0, Math.ceil(home.bills.length / (width / 80)));
+
+  $("table-name").textContent =byMonth ? "By month" : "By day";
+  const gb = key => sum(Object.entries(net.days).filter(([d]) => d.startsWith(key)).map(([, v]) => v.down + v.up));
+  table($("table"), [byMonth ? "Month" : "Day", "Valle", "Llano", "Punta", "Total kWh", ...(hasNet ? ["Internet GB"] : [])],
+    Object.keys(groups).map((key, i) => {
+      const v = items[i].values;
+      return [items[i].head, num(v.valle, 1), num(v.llano, 1), num(v.punta, 1), num(v.valle + v.llano + v.punta, 1), ...(hasNet ? [gb(key) ? num(gb(key), 2) : "–"] : [])];
+    }).reverse());
+  table($("table-typical"), ["Hour", "kWh"], average.map((v, h) => [hourName(h), num(v, 2)]));
+}
+
+Object.keys(DATA.homes).forEach((name, i) => {
+  const label = node("label"), input = node("input");
+  Object.assign(input, { type: "radio", name: "home", value: name, checked: i === 0 });
+  label.append(input, node("span", name));
+  $("homes").append(label);
+});
+$("links").hidden = !DATA.links.length;
+$("links").append(...DATA.links.map(({ name, url, note }) => {
+  const a = node("a", name, "card");
+  if (url) a.href = url;
+  a.append(node("small", note));
+  return a;
+}));
+$("made").textContent =`Made ${DATA.made}. UTE publishes each hour about a day late.`;
+document.querySelector(".filters").addEventListener("change", draw);
+dark.addEventListener("change", draw);
+let width = 0;
+new ResizeObserver(() => { if (document.body.clientWidth !== width) { width = document.body.clientWidth; draw(); } }).observe(document.body);
+</script>
+</body>
+</html>

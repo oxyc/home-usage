@@ -1,0 +1,8 @@
+{
+  "homes": {"ROCHA": "Beach house", "": "Flat"},
+  "internet": {"home": "Beach house", "limit_gb": 500},
+  "links": [
+    {"name": "Home Assistant", "url": "https://ha.example.com", "note": "Lights and sensors"},
+    {"name": "Cameras", "note": "Not ready yet"}
+  ]
+}
