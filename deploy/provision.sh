@@ -5,7 +5,10 @@ set -euo pipefail
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq --no-install-recommends ca-certificates git python3-aiohttp python3-certifi sqlite3 tzdata
+apt-get install -y -qq --no-install-recommends ca-certificates git python3-venv sqlite3 tzdata
+# Debian's aiohttp is too old for ha-ute-usage
+[ -d /opt/venv ] || python3 -m venv /opt/venv
+/opt/venv/bin/pip install -q --upgrade --disable-pip-version-check aiohttp certifi
 
 # UTE's hours are in Uruguay's time
 ln -sf /usr/share/zoneinfo/America/Montevideo /etc/localtime
