@@ -138,7 +138,13 @@ file only the company's bills are known, and there is no forecast:
 
 - `bills` and `subscriptions` are the groups that come back every month. So does anything that ends in `, instalments`.
 - `part` is which instalment it is, and of how many. Without it the page can't tell what is left to pay.
-- `usd` is what a purchase cost in dollars. `part` and `usd` are optional.
+- `usd` or `eur` is what a purchase cost in dollars or euros. `part`, `usd` and `eur` are optional.
+- `account` is the name of another account that paid for it, like `"Travel bank"`. It counts as spending, but not in the
+  forecast, which starts from the balance in `accounts.json`. Optional.
+- `account`, next to `until`, is how that account is:
+  `{"name": "Travel bank", "day": "2026-12-30", "until": "2027-06-30", "balances": {"EUR": 120, "USD": 1}}`. `day` is
+  when it was last read, and `until` is when the bank wants a new approval for that. The front page says so two weeks
+  before, or when nothing new has come for three days. Optional.
 - `offers`, next to `until`, has the days on which the place where you change dollars buys and sells them at one price:
   `[{"from": "2026-12-21", "to": "2026-12-22"}]`. Optional.
 - Bills of UTE and OSE come from `usage.db`. Ones called `UTE <home>` or `OSE <home>` here are the same bills, and count

@@ -39,6 +39,8 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
   people who live here, on both pages.
 - `accounts.json` is made on the Mac from the bank's exports, once a month, and copied to the server. Only what the page
   needs goes there, so no account numbers and no list of movements.
+- Lines with `account` in `money.json` were paid from an account whose balance isn't in `accounts.json`. They are spending,
+  but never part of the forecast.
 - The forecast only has what is known or comes back every month. Don't add a buffer or a guess for other purchases.
 - On the server, the host replaces `groceries.json` and `money.json` each morning before 06:30, and `money.json` also at
   15:15 and 18:15, because offers for changing dollars come by e-mail in the afternoon (roles

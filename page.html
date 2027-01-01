@@ -529,7 +529,11 @@ function drawTop() {
   const better = offer ? { title: `${from} buys and sells dollars at one price`, text: `${offer.from > TODAY ? `From ${weekday(offer.from)} until ${weekday(offer.to)}.` : offer.to > TODAY ? `Until ${weekday(offer.to)}.` : "Today is the last day."} It normally takes ${part(usual)}.` }
     : takes < .75 * usual ? { title: `${from} has a better rate today`, text: `It takes ${part(takes)} instead of ${part(usual)}. About $\u00a0${pesos.toFixed(2)} for a dollar.` } : null;
   const exchange = better ? [{ icon: "bill", home: state.view, ...better, url: "money.html#dollar-card" }] : [];
-  const mine = i => i.home === state.view, items = [...exchange, ...NAMES.flatMap(n => worthALook(HOME[n])), ...bills].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
+  // The other account only sends its purchases while its bank's approval lasts
+  const { name, day, until } = DATA.money.account ?? {};
+  const approval = !name ? [] : day < shift(TODAY, -3) ? [{ warn: true, icon: "bill", home: state.view, title: `Nothing new from ${name} since ${dayName(day)}`, text: until < TODAY ? "Its approval has ended." : "The daily update has stopped." }]
+    : until <= shift(TODAY, 14) ? [{ icon: "bill", home: state.view, title: `Approve ${name} again by ${weekday(until)}`, text: "After that, its purchases are missing here." }] : [];
+  const mine = i => i.home === state.view, items = [...approval, ...exchange, ...NAMES.flatMap(n => worthALook(HOME[n])), ...bills].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
   const dates = datesDue().map(d => {
     const li = node("li", null, "date"), a = node(d.url ? "a" : "div", null, "row", d.url ? { href: d.url } : {}), text = node("span"), done = node("button", "Done", "done", { type: "button", "aria-label": `Done: ${d.name}` });
     text.append(node("b", `${d.name}, by ${weekday(d.due)}`), node("span", [inDays(d.wait), d.note].filter(Boolean).join(" "), "soft"));

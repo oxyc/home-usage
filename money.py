@@ -72,7 +72,7 @@ def merge(spends, electricity, water):
             line["instalment"] = True
         if "instalment" in line or group in MONTHLY:
             line["kind"] = "monthly"
-        lines.append(line | {key: spend[key] for key in ("part", "usd") if spend.get(key)})
+        lines.append(line | {key: spend[key] for key in ("part", "usd", "eur", "account") if spend.get(key)})
     return sorted(lines + bills, key=lambda line: line["day"])
 
 
@@ -366,6 +366,10 @@ def build(money, electricity, water, accounts, config, rate, today):
     company, everything = config.get("company", {}), merge(spends, electricity, [row[:3] for row in water])
     theirs = [line for line in everything if line["what"] in company.get("bills", [])]
     lines = [line for line in everything if line["what"] not in company.get("bills", [])]
+    # What was paid from another account never leaves the balance that the forecast starts from. These are copies,
+    # because a purchase can be big for a normal month of the card alone.
+    own = [dict(line) for line in lines if "account" not in line]
+    own_months = read_months(own, until)[0] if spends else []
     months, normal = read_months(lines, until) if spends else ([], None)
     plans = instalments(lines, until, config.get("forecast", {}).get("card", []))
     costs = own_costs(config.get("fixed", []), rate)
@@ -382,8 +386,9 @@ def build(money, electricity, water, accounts, config, rate, today):
         "bills": bills, "instalments": plans,
         "costs": [cost for cost in costs if today[:7] <= cost.get("until", today[:7])],
         "coming": read_coming(lines, is_paid, costs, dates, plans, left, until, today),
-        "forecast": read_forecast(lines, bills, months, plans, costs, dates, accounts, paid, left_on, config.get("forecast"), rate, until, today),
+        "forecast": read_forecast(own, usual_bills(own, until), own_months, plans, costs, dates, accounts, paid, left_on, config.get("forecast"), rate, until, today),
         "company": read_company(company.get("name", "Company"), theirs, accounts, expected, is_paid, today) if company else None,
+        "account": money.get("account"),
     }
 
 
@@ -429,4 +434,5 @@ def summary(money, receipts, today):
         "change": month and change(month), "coming": money["coming"],
         "company": money["company"]["coming"] if money["company"] else [],
         "groceries": groceries(receipts, today), "low": money["forecast"] and money["forecast"]["low"],
+        "account": money["account"] and {key: money["account"][key] for key in ("name", "day", "until")},
     }

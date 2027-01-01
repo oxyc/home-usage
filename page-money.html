@@ -221,7 +221,7 @@ const DATA = /*DATA*/null;
 
 // ---------- Only this page. money.py did the arithmetic. ----------
 const DOLLAR = DATA.dollar?.days && DATA.dollar;
-const { until, lines, months, normal, bills, instalments, costs, company, forecast } = DATA.money;
+const { until, lines, months, normal, bills, instalments, costs, company, forecast, account } = DATA.money;
 // at is the month that is shown
 const state = { at: months.length - 1, by: "month", all: false };
 const color = l => ({ monthly: "house", big: "once" })[l.kind] ?? "people";
@@ -413,7 +413,7 @@ function drawBalance() {
     show: i => { const s = known(i); mark.setAttribute("visibility", "visible"); mark.setAttribute("x1", i / (n - 1) * PW); mark.setAttribute("x2", i / (n - 1) * PW); bubble(el, i / (n - 1) * PW, peso(s[1]), `${date(day(i))}${s[2]?.length ? `, after ${list(s[2].map(p => p[0]))}` : ""}`); },
     hide: () => { mark.setAttribute("visibility", "hidden"); bubble(el); },
   });
-  $("balance-small").textContent = `From the accounts on ${dayName(from)}, with bills, groceries, instalments and what comes in or goes out every month. Nothing else that you buy is in it${other ? `, normally about ${peso(other)} a month without big purchases` : ""}.${without.length ? ` Without ${list(without)}, which ${without.length > 1 ? "have" : "has"} no amount yet.` : ""} Card purchases after ${dayName(until)} may be missing until the next statement.`;
+  $("balance-small").textContent = `From the accounts on ${dayName(from)}, with bills, groceries, instalments and what comes in or goes out every month. Nothing else that you buy is in it${other ? `, normally about ${peso(other)} a month without big purchases` : ""}.${without.length ? ` Without ${list(without)}, which ${without.length > 1 ? "have" : "has"} no amount yet.` : ""} Card purchases after ${dayName(until)} may be missing until the next statement.${account ? ` ${account.name} isn't in it. It had ${list(Object.entries(account.balances).filter(([, v]) => v).map(([c, v]) => `${{ EUR: "€", USD: "US$" }[c] ?? c}\u00a0${num(v)}`)) || "nothing"} on ${dayName(account.day)}, and its purchases are paid from there.` : ""}`;
   fill("lows", ...lows.map(([d, v]) => line(when(d, { day: "numeric", month: "short", year: "numeric" }), "", peso(v))));
   fill("steps", ...forecast.points.filter(p => p[0] <= shift(TODAY, 62)).flatMap(([d, , items]) => items.map(([name, v]) => line(name, date(d), `${v > 0 ? "+" : ""}${peso(v)}`))));
 }
@@ -534,7 +534,7 @@ function drawTables() {
 }
 
 // ---------- The sheet: a group, a shop, a week, or what came since the newest statement ----------
-const buyLine = (l, name) => line(name ? l.what : weekday(l.day), [name && weekday(l.day), l.part && `${l.part[0]} of ${l.part[1]}`, l.usd && `US$ ${num(l.usd, 2)}`].filter(Boolean).join(", "), peso(l.pesos));
+const buyLine = (l, name) => line(name ? l.what : weekday(l.day), [name && weekday(l.day), l.part && `${l.part[0]} of ${l.part[1]}`, l.usd && `US$ ${num(l.usd, 2)}`, l.eur && `€ ${num(l.eur, 2)}`, l.account].filter(Boolean).join(", "), peso(l.pesos));
 function drawSheet(view, key) {
   const m = months[state.at], ofMonth = view === "group" || view === "shop";
   const match = { group: l => l.group === key, shop: l => l.what === key }[view];
@@ -550,7 +550,7 @@ function drawSheet(view, key) {
   fill("sheet-figs", fig(peso(total(mine)), mine.length > 1 ? view === "shop" ? `${mine.length} times` : count(mine.length, "payment") : ""));
   const usual = view === "week" && usualWeek(weeksUntil(until, 13));
   $("sheet-note").textContent = view === "group" && m.groups[key] ? gap(total(mine), m.groups[key][1], m.whole) : view === "shop" ? `${peso(total(all.filter(l => l.day <= until)))} since ${dayName(all[0].day)} ${all[0].day.slice(0, 4)}, ${count(all.filter(l => l.day <= until).length, "time")}.`
-    : view === "week" ? usual && last <= until ? `${capital(versus(total(mine) / usual))} a normal week.` : "" : view === "since" ? "Only what came by email. Purchases are missing until the next statement." : "";
+    : view === "week" ? usual && last <= until ? `${capital(versus(total(mine) / usual))} a normal week.` : "" : view === "since" ? `Only what came by email${account ? ` or from ${account.name}` : ""}. Purchases are missing until the next statement.` : "";
 
   $("sheet-chart").hidden = !ofMonth;
   if (ofMonth) { const shown = around(); columns($("sheet-chart"), shown.map(x => monthItem(x, inside(x).filter(match), x === m)), 96, `By month, in ${unit()}`, i => go(months.indexOf(shown[i]))); }
