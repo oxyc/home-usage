@@ -640,8 +640,8 @@ function drawTrips() {
     for (const l of mine) (by[l.group] ??= []).push(l);
     const days = trip.from && (Date.parse(trip.until) - Date.parse(trip.from)) / DAY + 1, rows = Object.entries(by).sort((a, b) => total(b[1]) - total(a[1]));
     return [
-      node("h3", trip.from ? trip.name ?? span(trip.from, trip.until) : "Paid for a trip to come"), node("p", peso(all), "fig"),
-      node("p", trip.from ? `${trip.name ? `${span(trip.from, trip.until)}. ` : ""}${count(days, "day")}, ${peso(all / days)} a day, with the travel that was paid before.${m?.normal ? ` Without it, ${long(m)} was ${versus((m.pesos - inIt) / m.normal)} a normal month.` : ""}` : `${capital(list(mine.map(l => `${l.what} on ${dayName(l.day)}`)))}.`, "soft"),
+      node("h3", trip.from ? trip.name ?? span(trip.from, trip.until) : trip.name ? `${trip.name} in ${when(trip.month + "-01", { month: "long" })}` : "Paid for a trip to come"), node("p", peso(all), "fig"),
+      node("p", trip.from ? `${trip.name ? `${span(trip.from, trip.until)}. ` : ""}${count(days, "day")}, ${peso(all / days)} a day, with the travel that was paid before.${m?.normal ? ` Without it, ${long(m)} was ${versus((m.pesos - inIt) / m.normal)} a normal month.` : ""}` : `${trip.name ? "Paid so far: " : ""}${capital(list(mine.map(l => `${l.what} on ${dayName(l.day)}`)))}.`, "soft"),
       ...(trip.from ? rows.map(([group, l]) => {
         const box = node("details", null, "spent"), head = node("summary"), bar = node("i"), shops = {};
         bar.style.cssText = `width:${Math.max(0, total(l) / total(rows[0][1]) * 100)}%;background:var(--people)`;

@@ -224,10 +224,10 @@ def read_subscriptions(lines, bills, until, read, today):
     return sorted(rows, key=lambda row: -row["pesos"])
 
 
-def read_trips(lines, named):
+def read_trips(lines, named, today):
     """Mark what was bought on each trip, and return the trips. Travel that is paid for a trip to come is the last one.
 
-    named says what a trip is called, by a day in it: {"from": day, "name": name}.
+    named says what a trip is called, by a day or a month of it: {"from": day, "name": name}.
     """
     # Shops at home take dollars too, so only those from another account say anything
     abroad = [line for line in lines if ("eur" in line or "usd" in line and "account" in line) and "instalment" not in line and line["group"] not in MONTHLY]
@@ -240,7 +240,7 @@ def read_trips(lines, named):
             trips.append([day])
     trips = [{"from": days[0], "until": days[-1]} for days in trips if len(days) >= TRIP]
     for trip in trips:
-        trip |= {"name": one["name"] for one in named if trip["from"] <= one["from"] <= trip["until"]}
+        trip |= {"name": one["name"] for one in named if trip["from"][:len(one["from"])] <= one["from"] <= trip["until"]}
     for line in lines:
         booked = line["group"] == "travel" and "instalment" not in line
         for n, trip in enumerate(trips):
@@ -250,7 +250,10 @@ def read_trips(lines, named):
     ahead = [line for line in lines if line["group"] == "travel" and "trip" not in line and "instalment" not in line and (not trips or line["day"] > trips[-1]["until"])]
     for line in ahead:
         line["trip"] = len(trips)
-    return trips + ([{"from": None}] if sum(line["pesos"] for line in ahead) > 0 else [])
+    if sum(line["pesos"] for line in ahead) <= 0:
+        return trips
+    coming = min((one for one in named if one["from"] >= today[:len(one["from"])]), key=lambda one: one["from"], default=None)
+    return trips + [{"from": None} | ({"name": coming["name"], "month": coming["from"][:7]} if coming else {})]
 
 
 def apart(first, last):
@@ -554,7 +557,7 @@ def build(money, electricity, water, accounts, config, rate, today, receipts=())
     return {
         "until": until, "today": today, "lines": lines, "months": months, "normal": normal and round(normal, 2),
         "bills": bills, "instalments": plans, "subscriptions": read_subscriptions(lines, bills, until, read, today),
-        "trips": read_trips(lines, config.get("trips", [])),
+        "trips": read_trips(lines, config.get("trips", []), today),
         "costs": [cost for cost in costs if today[:7] <= cost.get("until", today[:7])],
         "coming": coming, "forecast": forecast, "apart": sorted({line["group"] for line in lines if "split" in line}),
         "company": read_company(company.get("name", "Company"), theirs, accounts, expected, is_paid, today) if company else None,

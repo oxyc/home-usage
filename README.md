@@ -182,7 +182,8 @@ file only the company's bills are known, and there is no forecast:
   `[{"day": "2026-12-23", "eur": 10000, "usd": 10670}]`. Income in euros in the forecast needs it. Optional.
 - A trip is found by itself: purchases in euros, or in dollars from another account, on five days or more with never more
   than four days between two. Travel that was paid up to four months before is a part of it. To give it a name, put
-  `"trips": [{"from": "2026-02-14", "name": "Carnival"}]` with one of its days in `config.json`.
+  `"trips": [{"from": "2026-02-14", "name": "Carnival"}]` with one of its days, or its month, in
+  `config.json`. That also works for a trip to come, once something is paid for it.
 - Bills of UTE and OSE come from `usage.db`. Ones called `UTE <home>` or `OSE <home>` here are the same bills, and count
   once.
 
