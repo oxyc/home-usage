@@ -78,7 +78,9 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      `transfers` come back every month, each with a `name`, a `day`, and `pesos` or `usd`. `months` has the months with
      another amount. Income can be in `eur` instead, `months` too: it becomes dollars at the rate of the newest of the
      `exchanges` in `money.json`, less `fees_usd` for the way there. With `workdays` the `day` is when it is paid, and
-     it arrives that many weekdays later; a weekend day is paid on the Monday after it. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
+     it arrives that many weekdays later; a weekend day is paid on the Monday after it. One income can have its `way`
+     there instead, step by step, each with a `name`, its `workdays` after the one before, and a `note`: the page shows
+     the next one's way, and the times of the newest one at the bank. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
      without, such as groceries: they count with their usual amount. `bills` are bills that will change: the `name` on
      the page, the new `pesos` and the `first` month it is due. That counts until a bill of that month or later comes.
      `card` are instalments that aren't on a statement yet: `pesos` a month, `of` how many, and the `first` month.
@@ -180,7 +182,9 @@ file only the company's bills are known, and there is no forecast:
 - `offers`, next to `until`, has the days on which the place where you change dollars buys and sells them at one price:
   `[{"from": "2026-12-21", "to": "2026-12-22"}]`. Optional.
 - `exchanges`, next to `until`, has the euros that were changed to dollars, and what they became:
-  `[{"day": "2026-12-23", "eur": 10000, "usd": 10670}]`. Income in euros in the forecast needs it. Optional.
+  `[{"day": "2026-12-23", "eur": 10000, "usd": 10670}]`. Income in euros in the forecast needs it. Optional. `moves` has
+  the money that came `in` to that account and went `out`: `[{"day": "2026-12-23", "kind": "in", "eur": 10000}]`. Both
+  can have the time, in `at`: `"2026-12-23T05:18"`. Optional too.
 - A trip is found by itself: purchases in euros, or in dollars from another account, on five days or more with never more
   than four days between two. Travel that was paid up to four months before is a part of it. To give it a name, put
   `"trips": [{"from": "2026-02-14", "name": "Carnival"}]` with one of its days, or its month, in
