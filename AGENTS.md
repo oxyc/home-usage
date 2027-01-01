@@ -28,7 +28,7 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the logins of UTE and OSE.
   Test before pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
-- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json`, `accounts.json`, `dollar.json`, `usage.html` or `money.html`, or put
+- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `elsewhere.json`, `money.json`, `accounts.json`, `dollar.json`, `usage.html` or `money.html`, or put
   home names, addresses, account or ID numbers, receipts, shops or real usage in code, commits or screenshots.
   `example.png` and `example-money.png` have invented data.
 - `graphs.py` builds two pages, each as one file: `page.html` becomes `usage.html` and `page-money.html` becomes
@@ -42,7 +42,7 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - Lines with `account` in `money.json` were paid from an account whose balance isn't in `accounts.json`. They are spending,
   but never part of the forecast.
 - The forecast only has what is known or comes back every month. Don't add a buffer or a guess for other purchases.
-- On the server, the host replaces `groceries.json` and `money.json` each morning before 06:30, and `money.json` also at
+- On the server, the host replaces `groceries.json`, `elsewhere.json` and `money.json` each morning before 06:30, and `money.json` also at
   15:15 and 18:15, because offers for changing dollars come by e-mail in the afternoon (roles
   `start_page_groceries`, which reads the receipts in Gondola, and `start_page_money` in https://github.com/oxyc/homelab).
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.

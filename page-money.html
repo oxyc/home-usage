@@ -46,7 +46,7 @@
   #fixed, #food { margin-top: 12px; }
   #company-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 4px; }
   #company-due p { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
-  #balance-fig small, #dollar-fig small { margin-left: 8px; }
+  #balance-fig small, #dollar-fig small, #there-fig small { margin-left: 8px; }
   #rare-list p small { display: block; margin: 0; }
   #company-due small { font-weight: 400; color: var(--ink-2); }
   #ahead + details { margin-top: 12px; }
@@ -57,7 +57,7 @@
   .list button { cursor: pointer; }
   .list span > b { display: block; font-weight: 600; font-size: 15px; }
   .list li > * > span:last-of-type { white-space: nowrap; font-weight: 600; }
-  #often-title { font-size: 15px; font-weight: 600; margin: 18px 0 0; }
+  #often-title, #there-shops-title { font-size: 15px; font-weight: 600; margin: 18px 0 0; }
 
   #sheet .head button:disabled { visibility: hidden; }
   #sheet .figs small { margin-left: 8px; }
@@ -82,7 +82,7 @@
   <div class="shell">
     <main class="stack">
       <section class="card" id="soon-card">
-        <h2>The next 30 days</h2>
+        <h2>The month ahead</h2>
         <p class="fig" id="soon-fig"></p>
         <p class="soft" id="soon-note"></p>
         <ul class="look" id="soon"></ul>
@@ -187,6 +187,15 @@
         <h3 id="often-title">On most receipts</h3>
         <ul class="list" id="often"></ul>
         <p class="small" id="food-small" style="margin-top:14px"></p>
+      </section>
+      <section class="card" id="there-card">
+        <h2 id="there-title"></h2>
+        <p class="fig" id="there-fig"></p>
+        <p class="soft" id="there-note"></p>
+        <h3 id="there-shops-title">The same products in one shop</h3>
+        <div class="spent" id="there-shops"></div>
+        <details><summary>Where each product is cheapest</summary><div class="spent" id="there-items"></div></details>
+        <p class="small" id="there-small" style="margin-top:8px"></p>
       </section>
       <section class="card" id="numbers">
         <h2 style="margin-bottom:10px">All the numbers</h2>
@@ -401,6 +410,7 @@ function drawBalance() {
   const income = forecast.points.find(p => p[0] >= low[0] && p[2].some(i => i[1] > 0));
   fill("balance-fig", peso(Math.max(0, low[1])), node("small", "free to spend"));
   $("balance-note").textContent = low[1] < 0 ? `The cash runs out: it gets to ${peso(low[1])} on ${date(low[0])}.` : `That is the lowest the cash gets, on ${date(low[0])}${income ? `, before ${income[2].find(i => i[1] > 0)[0].toLowerCase()} on ${date(income[0])}` : ""}. About ${peso(now)} is there now.`;
+  if (account?.low) $("balance-note").textContent += ` ${account.name} isn't in this, and it is low: it has ${peso(account.pesos)}, and paid ${peso(account.spent)} in the last 30 days.`;
   const steps = [[TODAY, now], ...points, [end, points.at(-1)?.[1] ?? now]], W = el.clientWidth, PW = W - R, T = 22, H = 150, at = d => (Date.parse(d) - Date.parse(TODAY)) / DAY, n = at(end) + 1, x = d => at(d) / (n - 1) * PW;
   const { y, out: lines } = grid(Math.max(...steps.map(s => cash(s[1]))), PW, T, H), deep = Math.max(0, y(Math.min(...steps.map(s => cash(s[1])))) - T - H);
   const path = steps.map((s, i) => i ? `H${x(s[0]).toFixed(1)}V${y(cash(s[1])).toFixed(1)}` : `M0 ${y(cash(s[1])).toFixed(1)}`).join("");
@@ -526,6 +536,27 @@ function drawFood() {
   fill("food-small", app ? node("a", `Open ${app.name}`, null, { href: app.url }) : null);
 }
 
+// The same groceries in the shops of another place, a month
+function drawThere() {
+  const there = DATA.elsewhere;
+  $("there-card").hidden = !there;
+  if (!there) return;
+  const { where, day, since, paid, unknown, shops, pair, items } = there, percent = (now, before) => { const p = Math.round((now / before - 1) * 100); return `${p < 0 ? "−" : p ? "+" : ""}${Math.abs(p)}%`; };
+  const against = (now, before) => `${percent(now, before)}, ${peso(Math.abs(now - before))} ${now > before ? "more" : "less"}`;
+  $("there-title").textContent = `Groceries in ${where}`;
+  $("there-fig").hidden = !pair;
+  if (pair) fill("there-fig", peso(pair.pesos), node("small", `a month, ${percent(pair.pesos, paid)}`));
+  $("there-note").textContent = `${pair ? `What is on your receipts since ${dayName(since)}, each product at the cheaper of ${list(pair.shops)}. You paid ${peso(paid)} a month for it.${pair.others ? ` ${capital(count(pair.others, "product"))} ${pair.others > 1 ? "come" : "comes"} from another shop.` : ""}` : `You paid ${peso(paid)} a month for what is on your receipts since ${dayName(since)}.`}`;
+  $("there-shops-title").hidden = !shops.length;
+  fill("there-shops", ...shops.map(s => line(s.shop, count(s.n, "product"), against(s.pesos, s.paid))));
+  const show = n => {
+    fill("there-items", ...items.slice(0, n).map(i => line(i.name, i.shop, against(i.there, i.pesos))));
+    if (items.length > n) { const more = node("button", `Show all ${items.length}`, "more", { type: "button" }); more.onclick = () => show(Infinity); $("there-items").append(more); }
+  };
+  show(12);
+  $("there-small").textContent = `A month, next to what you paid. Prices of ${dayName(day)}.${unknown ? ` ${peso(unknown)} a month of the receipts has no price there, so it isn't in this.` : ""}`;
+}
+
 function drawTables() {
   if (!months.length) return;
   const newest = [...months].reverse(), name = m => when(m.month + "-01", { month: "short", year: "numeric" }) + (m.whole ? "" : isFirst(m) ? ` (from ${+cardSince.slice(8)})` : ` (to ${+m.last.slice(8)})`), money = v => num(Math.round(cash(v)));
@@ -598,7 +629,7 @@ function go(at) {
   route();
 }
 function drawAll() {
-  drawScene(); drawSoon(); drawMonth(); drawFixed(); drawPlans(); drawCompany(); drawBalance(); drawDollar(); drawBig(); drawFood(); drawTables();
+  drawScene(); drawSoon(); drawMonth(); drawFixed(); drawPlans(); drawCompany(); drawBalance(); drawDollar(); drawBig(); drawFood(); drawThere(); drawTables();
   $("foot").textContent = `${months.length ? `The card is known from ${when(cardSince, { day: "numeric", month: "long", year: "numeric" })} to ${when(until, { day: "numeric", month: "long", year: "numeric" })}. ` : ""}${RATE ? `US dollars are at the rate of ${dayName(DATA.dollar.day)}, also for older months: US$\u00a01 is $\u00a0${num(RATE, 2)}. ` : ""}Updated ${DATA.made}.`;
   route();
 }

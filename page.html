@@ -533,9 +533,10 @@ function drawTop() {
     : takes < .75 * usual ? { title: `${from} has a better rate today`, text: `It takes ${part(takes)} instead of ${part(usual)}. About $\u00a0${pesos.toFixed(2)} for a dollar.` } : null;
   const exchange = better ? [{ icon: "bill", home: state.view, ...better, url: "money.html#dollar-card" }] : [];
   // The other account only sends its purchases while its bank's approval lasts
-  const { name, day, until } = DATA.money.account ?? {};
+  const { name, day, until, pesos: left, spent, low } = DATA.money.account ?? {};
   const approval = !name ? [] : day < shift(TODAY, -3) ? [{ warn: true, icon: "bill", home: state.view, title: `Nothing new from ${name} since ${dayName(day)}`, text: until < TODAY ? "Its approval has ended." : "The daily update has stopped." }]
     : until <= shift(TODAY, 14) ? [{ icon: "bill", home: state.view, title: `Approve ${name} again by ${weekday(until)}`, text: "After that, its purchases are missing here." }] : [];
+  if (low) approval.push({ icon: "card", home: state.view, title: `${name} has ${peso(left)} left`, text: `It paid ${peso(spent)} in the last 30 days.` });
   const mine = i => i.home === state.view, items = [...approval, ...exchange, ...NAMES.flatMap(n => worthALook(HOME[n])), ...bills].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
   const dates = datesDue().map(d => {
     const li = node("li", null, "date"), a = node(d.url ? "a" : "div", null, "row", d.url ? { href: d.url } : {}), text = node("span"), done = node("button", "Done", "done", { type: "button", "aria-label": `Done: ${d.name}` });
@@ -729,7 +730,7 @@ function drawMoney() {
     month?.normal ? node("p", `${capital(thanNormal(month))}.${change ? ` Biggest change: ${groupName(change.group).toLowerCase()}, ${peso(Math.abs(change.pesos))} ${change.pesos > 0 ? "more" : "less"}.` : ""}`, "soft") : null,
     month && noStatement(month.last) ? node("p", `No new card statement since ${dayName(month.last)}.`, "soft") : null,
     month ? both : null,
-    known.length ? node("p", `${peso(sum(known.map(c => c.pesos ?? 0)))} to pay in the next 30 days, ${low ? "with what normally comes" : "as far as known"}.`, "soft pay") : null,
+    known.length ? node("p", `${peso(sum(known.map(c => c.pesos ?? 0)))} to pay in the month ahead, ${low ? "with what normally comes" : "as far as known"}.`, "soft pay") : null,
     low ? node("p", `${peso(Math.max(0, low[1]))} free to spend: the lowest the cash gets, on ${dayName(low[0])}.`, "soft pay") : null);
   if (!month) return;
   columns(chart, months.map((m, i) => ({ parts: KINDS.map(([name], k) => [name, Math.max(0, cash(m.parts[k]))]), faint: !m.whole, on: i === months.length - 1, label: when(m.month + "-01", { month: "short" }).slice(0, 3) })), 120, `Spending by month, in ${unit()}`, null, normal && cash(normal));

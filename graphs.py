@@ -239,7 +239,7 @@ def main():
     }
     write("page.html", "usage.html", data)
     links = [{"name": link["name"], "url": link["url"]} for link in config["links"] if "url" in link]
-    write("page-money.html", "money.html", {"made": made, "links": links, "money": spent, "receipts": receipts, "dollar": dollar})
+    write("page-money.html", "money.html", {"made": made, "links": links, "money": spent, "receipts": receipts, "elsewhere": money.elsewhere(read("elsewhere.json", None)), "dollar": dollar})
 
 
 main()

@@ -7,6 +7,7 @@ purchases that came by email, so they are never compared with anything.
 from calendar import monthrange
 from collections import defaultdict
 from datetime import date, timedelta
+from itertools import combinations
 import re
 from statistics import median
 
@@ -21,7 +22,10 @@ ENOUGH = 3
 ENDED = {"bills": 62, "subscriptions": 45}
 # How many of the newest months say what is usual. Subscriptions change their price for good.
 NEWEST = {"bills": 6, "subscriptions": 3}
-AHEAD = 30
+# A shop that sells less than this part of the groceries can't be compared with the others
+WIDE = 0.25
+# Two shops are only enough together if they sell this part of them
+ENOUGH_SHOPS = 0.9
 
 
 def shift(day, days):
@@ -34,6 +38,12 @@ def month_end(month):
 
 def next_month(month):
     return shift(month_end(month), 1)[:7]
+
+
+def month_ahead(day):
+    """Return the same day of the next month, so that what comes every month is in between exactly once."""
+    month = next_month(day[:7])
+    return min(month + day[7:], month_end(month))
 
 
 def clean(name):
@@ -232,7 +242,7 @@ def payments(accounts):
 def unpaid(lines, is_paid, today):
     return [
         {"day": line["day"], "what": line["what"], "pesos": line["pesos"], "kind": "bill"}
-        for line in lines if line["group"] == "bills" and today <= line["day"] <= shift(today, AHEAD) and not is_paid(line)
+        for line in lines if line["group"] == "bills" and today <= line["day"] <= month_ahead(today) and not is_paid(line)
     ]
 
 
@@ -364,10 +374,10 @@ def read_forecast(lines, bills, months, plans, costs, dates, accounts, paid, lef
 
 
 def read_soon(events, today):
-    """Return what the forecast takes off in the next days. What goes out every week is one item, and so is the card."""
+    """Return what the forecast takes off in the month ahead. What goes out every week is one item, and so is the card."""
     found = {}
     for day, what, pesos, more in sorted(events, key=lambda event: event[0]):
-        if pesos >= 0 or not today < day <= shift(today, AHEAD):
+        if pesos >= 0 or not today < day <= month_ahead(today):
             continue
         card, weekly = more["kind"] == "card", more.get("weekly", False)
         item = found.setdefault(("card", day) if card else (what, weekly or day), {
@@ -380,8 +390,8 @@ def read_soon(events, today):
 
 
 def read_coming(lines, is_paid, costs, dates, plans, payments, until, today):
-    """Return what is known to be paid in the next days. Nothing here is a guess."""
-    last = shift(today, AHEAD)
+    """Return what is known to be paid in the month ahead. Nothing here is a guess."""
+    last = month_ahead(today)
     coming = unpaid(lines, is_paid, today)
     for cost in costs:
         for month in (today[:7], next_month(today[:7])) if "day" in cost else ():
@@ -419,6 +429,20 @@ def in_dollars(plan, exchanges):
             mine = {key: value for key, value in cost.items() if key not in ("eur", "fees_usd", "months")}
             income.append(mine | {"usd": usd(cost["eur"])} | ({"months": {month: usd(eur) for month, eur in cost["months"].items()}} if "months" in cost else {}))
     return plan | {"income": income}
+
+
+def read_account(account, lines, rate):
+    """Return another account with what it has in pesos, and whether that is less than what it paid in the last 30 days.
+
+    Euros count at the rate that its newest purchases had. Without a rate for what it has, nothing says if it is low.
+    """
+    mine = [line for line in lines if line.get("account") == account["name"]]
+    euros = [line["pesos"] / line["eur"] for line in mine if line.get("eur")][-5:]
+    rates = {"EUR": median(euros) if euros else None, "USD": rate, "UYU": 1}
+    has = {currency: amount for currency, amount in account["balances"].items() if amount}
+    spent = round(sum(line["pesos"] for line in mine if line["day"] > shift(account["day"], -30)))
+    pesos = round(sum(amount * rates[currency] for currency, amount in has.items())) if all(rates.get(currency) for currency in has) else None
+    return account | {"pesos": pesos, "spent": spent, "low": pesos is not None and pesos < spent}
 
 
 def build(money, electricity, water, accounts, config, rate, today, receipts=()):
@@ -462,7 +486,7 @@ def build(money, electricity, water, accounts, config, rate, today, receipts=())
         "costs": [cost for cost in costs if today[:7] <= cost.get("until", today[:7])],
         "coming": coming, "forecast": forecast, "apart": sorted({line["group"] for line in lines if "split" in line}),
         "company": read_company(company.get("name", "Company"), theirs, accounts, expected, is_paid, today) if company else None,
-        "account": money.get("account"),
+        "account": read_account(money["account"], everything, rate) if "account" in money else None,
     }
 
 
@@ -484,7 +508,7 @@ def groceries(receipts, today):
 
     if not receipts:
         return None
-    start, before = shift(today, -AHEAD), shift(today, -2 * AHEAD)
+    start, before = shift(today, -30), shift(today, -60)
     now, old = kinds(start, today), kinds(before, start) if receipts[0]["day"] <= before else None
     monday = shift(today, -date.fromisoformat(today).weekday())
     weeks = [shift(monday, -7 * back) for back in range(11, -1, -1)]
@@ -494,6 +518,36 @@ def groceries(receipts, today):
         "before": spent(before, start) if old is not None else None,
         "weeks": [[week, spent(shift(week, -1), shift(week, 6))] for week in weeks],
         "kinds": [[group, round(pesos), round(old[group]) if old is not None else None] for group, pesos in sorted(now.items(), key=lambda row: -row[1])[:6]],
+    }
+
+
+def elsewhere(basket):
+    """Return what the groceries on the receipts cost a month in the shops of another place.
+
+    Each shop is next to what was paid for the same products. The pair is the two shops that are cheapest together and
+    sell nearly everything, with what neither of them sells from the cheapest other one.
+    """
+    if not basket or not basket["items"]:
+        return None
+    items, paid = basket["items"], lambda rows: sum(item["pesos"] for item in rows)
+    shops = []
+    for shop in sorted({shop for item in items for shop in item["shops"]}):
+        mine = [item for item in items if shop in item["shops"]]
+        if paid(mine) >= WIDE * paid(items):
+            shops.append({"shop": shop, "n": len(mine), "paid": paid(mine), "pesos": sum(item["shops"][shop] for item in mine)})
+    cost = lambda item, pair: min([item["shops"][shop] for shop in pair if shop in item["shops"]] or item["shops"].values())
+    pairs = []
+    for pair in combinations([shop["shop"] for shop in shops], 2):
+        others = [item for item in items if not set(pair) & set(item["shops"])]
+        if paid(others) <= (1 - ENOUGH_SHOPS) * paid(items):
+            pairs.append({"shops": pair, "pesos": sum(cost(item, pair) for item in items), "others": len(others)})
+    cheapest = [(item, min(item["shops"], key=item["shops"].get)) for item in items]
+    return {
+        "where": basket["where"], "day": basket["day"], "since": basket["since"],
+        "paid": paid(items), "unknown": max(0, basket["pesos"] - paid(items)),
+        "shops": sorted(shops, key=lambda shop: shop["pesos"] / shop["paid"]),
+        "pair": min(pairs, key=lambda pair: pair["pesos"], default=None),
+        "items": [{"name": item["name"], "pesos": item["pesos"], "shop": shop, "there": item["shops"][shop]} for item, shop in cheapest],
     }
 
 
@@ -508,5 +562,5 @@ def summary(money, receipts, today):
         "change": month and change(month), "coming": money["coming"],
         "company": money["company"]["coming"] if money["company"] else [],
         "groceries": groceries(receipts, today), "low": money["forecast"] and money["forecast"]["low"],
-        "account": money["account"] and {key: money["account"][key] for key in ("name", "day", "until")},
+        "account": money["account"] and {key: money["account"][key] for key in ("name", "day", "until", "pesos", "spent", "low")},
     }

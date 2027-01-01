@@ -25,12 +25,12 @@ It has one page per home, with a switch between them, and opens on the one you u
 
 The page about money is for everything that you pay, in both homes together. It shows:
 
-- What is to pay in the next 30 days: the bills that came, and with a forecast also those that normally come
+- What is to pay until the same day of the next month: the bills that came, and with a forecast also those that normally come
 - Each month against a normal one: what comes by itself, what is bought day to day, and single big purchases
 - Where it went, by group, by shop and down to every purchase, and how far each group is from normal
 - The cash of the next 12 months if you buy nothing that wasn't planned. Its lowest point is what is free to spend
 - What is fixed every month, and what is left of your instalments, until the last one
-- What was on your grocery receipts
+- What was on your grocery receipts, and what the same would cost in the shops of another place
 - What your company pays, if you have one, and the euros it exchanged for pesos. It is never a part of your own spending
 
 ![The page about money with invented data](example-money.png)
@@ -114,6 +114,15 @@ them. Each line has a group, a product and its pesos. The group can be any words
 [{"day": "2026-12-31", "pesos": 350, "lines": [["dairy", "Milk", 200], ["fees", "Delivery", 150]]}]
 ```
 
+If you are about to move, `elsewhere.json` has what the same groceries cost there. All pesos are a month: first of every
+receipt since `since`, then for each product what you paid and what it costs in each shop that sells it. Leave out what has
+no price there. Optional:
+
+```json
+{"where": "Beach town", "day": "2026-12-31", "since": "2026-09-09", "pesos": 12000,
+ "items": [{"name": "Milk", "times": 9, "pesos": 800, "shops": {"Corner shop": 860, "Big shop": 720}}]}
+```
+
 Spending comes from `money.json`: card purchases and bills, oldest first, each in pesos with a group of your own, or
 `null`. `until` is the closing day of the newest statement. Up to that day the pages take the card as complete, and after
 it they only say what is known so far. Without the file they don't show spending:
@@ -147,7 +156,8 @@ file only the company's bills are known, and there is no forecast:
 - `account`, next to `until`, is how that account is:
   `{"name": "Travel bank", "day": "2026-12-30", "until": "2027-06-30", "balances": {"EUR": 120, "USD": 1}}`. `day` is
   when it was last read, and `until` is when the bank wants a new approval for that. The front page says so two weeks
-  before, or when nothing new has come for three days. Optional.
+  before, or when nothing new has come for three days. Both pages say so when it has less than it paid in the last 30 days.
+  Optional.
 - `offers`, next to `until`, has the days on which the place where you change dollars buys and sells them at one price:
   `[{"from": "2026-12-21", "to": "2026-12-22"}]`. Optional.
 - `exchanges`, next to `until`, has the euros that were changed to dollars, and what they became:

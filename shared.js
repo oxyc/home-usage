@@ -61,7 +61,7 @@ function span(first, last, year = true) {
   return `${when(first, start)}${same ? "–" : " – "}${when(last, full)}`;
 }
 
-// The money in both pages: what is known for the next 30 days, without the dates that are done
+// The money in both pages: what is known for the month ahead, without the dates that are done
 const soon = () => DATA.money.coming.filter(c => c.day >= TODAY && !DONE.has(`${c.day} ${c.what}`));
 // A card statement comes once a month
 const noStatement = until => until < shift(TODAY, -45);
