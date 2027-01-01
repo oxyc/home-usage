@@ -298,6 +298,7 @@ def own_costs(fixed, rate):
     return [
         {"what": cost["name"], "pesos": cost["pesos"] if "pesos" in cost else rate and round(cost["usd"] * rate, 2)}
         | {key: cost[key] for key in ("usd", "day", "workdays", "until", "months") if key in cost}
+        | ({"workdays": sum(step["workdays"] for step in cost["way"])} if "way" in cost else {})
         for cost in fixed
     ]
 
@@ -499,6 +500,29 @@ def read_coming(lines, is_paid, costs, dates, plans, payments, until, today):
     return sorted(coming, key=lambda item: item["day"])
 
 
+def read_way(plan, money, today):
+    """Return the next income that has its way in config.json, with the day of each step, and the newest one's way
+    through the bank account of money.json, with its times: it came in, was changed and went on."""
+    cost = next((cost for cost in (plan or {}).get("income", []) if "way" in cost), None)
+    if not cost:
+        return None
+    paid, total = lambda month: min(f"{month}-{cost['day']:02}", month_end(month)), sum(step["workdays"] for step in cost["way"])
+    month = today[:7] if arrives(paid(today[:7]), total) >= today else next_month(today[:7])
+    way, done = [], 0
+    for step in cost["way"]:
+        done += step["workdays"]
+        way.append({"day": arrives(paid(month), done), "what": step["name"], "note": step.get("note", "")})
+    last = []
+    changed = max((one for one in money.get("exchanges", []) if "at" in one), key=lambda one: one["at"], default=None)
+    if changed:
+        moves = [move for move in money.get("moves", []) if "at" in move]
+        # The euros that came in the week before, and the dollars that went on in the day after
+        came = max((move for move in moves if "eur" in move and move["kind"] == "in" and shift(changed["day"], -7) <= move["day"] and move["at"] <= changed["at"]), key=lambda move: move["eur"], default=None)
+        went = min((move for move in moves if "usd" in move and move["kind"] == "out" and changed["at"] <= move["at"] <= shift(changed["day"], 2)), key=lambda move: move["at"], default=None)
+        last = [move | {"what": what} for move, what in ((came, "in"), (changed, "changed"), (went, "out")) if move]
+    return {"name": cost["name"], "way": way, "last": last}
+
+
 def in_dollars(plan, exchanges):
     """Return the plan of the forecast with its income in euros as dollars: at the rate of the newest exchange, less the
     fees on the way. Without an exchange nothing says what the euros become, so that income is left out."""
@@ -570,7 +594,7 @@ def build(money, electricity, water, accounts, config, rate, today, receipts=())
         "bills": bills, "instalments": plans, "subscriptions": read_subscriptions(lines, bills, until, read, today),
         "trips": read_trips(lines, config.get("trips", []), today),
         "costs": [cost for cost in costs if today[:7] <= cost.get("until", today[:7])],
-        "coming": coming, "forecast": forecast, "apart": sorted({line["group"] for line in lines if "split" in line}),
+        "coming": coming, "forecast": forecast, "way": read_way(plan, money, today), "apart": sorted({line["group"] for line in lines if "split" in line}),
         "company": read_company(company.get("name", "Company"), theirs, accounts, expected, is_paid, today) if company else None,
         "account": read_account(money["account"], everything, rate) if "account" in money else None,
     }

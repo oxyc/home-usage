@@ -151,6 +151,13 @@
         <p class="soft" id="soon-note"></p>
         <ul class="look" id="soon"></ul>
       </section>
+      <section class="card" id="way-card">
+        <h2 id="way-title"></h2>
+        <p class="fig" id="way-fig"></p>
+        <p class="soft" id="way-note"></p>
+        <div class="spent" id="way"></div>
+        <details id="way-last"><summary id="way-last-title"></summary><div class="spent" id="way-times"></div></details>
+      </section>
         </div>
       </div></div>
 
@@ -321,7 +328,7 @@ const DATA = /*DATA*/null;
 
 // ---------- Only this page. money.py did the arithmetic. ----------
 const DOLLAR = DATA.dollar?.days && DATA.dollar;
-const { until, lines, months, normal, bills, instalments, costs, company, forecast, account, apart, subscriptions, trips } = DATA.money;
+const { until, lines, months, normal, bills, instalments, costs, company, forecast, account, apart, subscriptions, trips, way } = DATA.money;
 const PRICES = DATA.prices, FOOD = ["groceries", "delivery", "eating-out"];
 // at is the month that is shown
 const state = { at: months.length - 1, by: "month", all: false, tab: "now" };
@@ -393,6 +400,24 @@ function drawSoon() {
     li.append(row);
     return li;
   }));
+}
+
+// The way of the next salary, step by step, and the times of the newest one at the bank
+function drawWay() {
+  $("way-card").hidden = !way;
+  if (!way) return;
+  const end = way.way.at(-1), pesos = forecast?.points.find(p => p[0] === end.day)?.[2].find(i => i[0] === way.name)?.[1];
+  $("way-title").textContent = way.name;
+  $("way-fig").textContent = weekday(end.day);
+  $("way-note").textContent = `${inDays((Date.parse(end.day) - Date.parse(TODAY)) / DAY)}${pesos ? ` ${peso(pesos)}.` : ""}`;
+  fill("way", ...way.way.map(step => line(step.what, step.note, weekday(step.day))));
+  const euro = v => `€\u00a0${num(v, 2)}`, dollar = v => `US$\u00a0${num(v, 2)}`;
+  $("way-last").hidden = !way.last.length;
+  $("way-last-title").textContent = `The last one, at ${account?.name ?? "the bank"}`;
+  fill("way-times", ...way.last.map(move => line(
+    { in: "Came in", changed: "Changed to dollars", out: "Sent on" }[move.what],
+    move.what === "in" ? euro(move.eur) : move.what === "out" ? dollar(move.usd) : `${euro(move.eur)} became ${dollar(move.usd)}, ${num(move.usd / move.eur, 4)} a euro`,
+    `${weekday(move.at.slice(0, 10))}, ${move.at.slice(11)}`)));
 }
 
 function drawMonth() {
@@ -829,7 +854,7 @@ $("sheet-x").onclick = closeSheet;
 
 // ---------- Tabs. The address has the one that is shown, or a card in it. ----------
 const TABS = {
-  now: [drawBalance, drawSoon, drawDollar], spending: [drawMonth, drawFixed, drawPlans, drawSubs, drawTrips, drawBig, drawTables],
+  now: [drawBalance, drawSoon, drawWay, drawDollar], spending: [drawMonth, drawFixed, drawPlans, drawSubs, drawTrips, drawBig, drawTables],
   groceries: [drawEat, drawFood, drawOffers, drawNext, drawThere], company: [drawCompany],
 };
 const HAS = { now: forecast || DOLLAR || soon().length, spending: months.length || costs.length || bills.length, groceries: DATA.receipts.length || PRICES || lines.some(l => FOOD.includes(l.group)), company };
