@@ -66,7 +66,8 @@ const soon = () => DATA.money.coming.filter(c => c.day >= TODAY && !DONE.has(`${
 // A card statement comes once a month
 const noStatement = until => until < shift(TODAY, -45);
 const thanNormal = m => `${versus(m.pesos / m.normal)} ${m.whole ? "a normal month" : "the same days of a normal month"}`;
-const groupName = group => capital(group.replaceAll("-", " "));
+const KINDS = [["house", "Fixed"], ["people", "Day to day"], ["once", "Big single purchases"]];
+const groupName = group => group === "fees" ? "Delivery and charges" : capital(group.replaceAll("-", " "));
 
 // ---------- Drawing ----------
 // The colours of the sky by the hour, and the hills and the stars behind the words at the top
@@ -153,15 +154,23 @@ function columns(el, items, H, label, pick, usual) {
   const W = el.clientWidth, PW = W - R, T = 18, band = PW / items.length, wide = Math.min(24, band - (band > 8 ? 2 : 1));
   const { y, out: lines } = grid(Math.max(usual ?? 0, ...items.map(i => sum(i.parts.map(p => p[1])))), PW, T, H);
   let out = lines + `<rect class="sel" y="${T}" height="${H}" width="0"/>`;
+  // On a narrow screen a label that would touch the next one is left out. The newest one always stays.
+  const shown = new Set();
+  for (let i = items.length - 1, free = Infinity; i >= 0; i--) {
+    const half = (items[i].label?.length ?? 0) * 3.1 + 1;
+    if (items[i].label && (i + .5) * band + half <= free) { shown.add(i); free = (i + .5) * band - half; }
+  }
   items.forEach((item, i) => {
     const total = sum(item.parts.map(p => p[1])), mid = (i + .5) * band;
     if (item.on) out += `<rect x="${mid - Math.min(band, 44) / 2}" y="${T + H + 3}" width="${Math.min(band, 44)}" height="18" rx="9" fill="var(--well)"/>`;
     out += column(mid - wide / 2, wide, y, item.parts, item.faint);
     if (item.above) out += `<text class="strong" x="${Math.min(mid, PW - 18)}" y="${y(total) - 6}" text-anchor="middle">${item.above}</text>`;
-    if (item.label) out += `<text ${item.on ? 'class="strong"' : ""} x="${mid}" y="${T + H + 16}" text-anchor="${mid < 3 * item.label.length ? "start" : "middle"}" ${mid < 3 * item.label.length ? 'dx="-8"' : ""}>${item.label}</text>`;
+    if (shown.has(i)) out += `<text ${item.on ? 'class="strong"' : ""} x="${mid}" y="${T + H + 16}" text-anchor="${mid < 3 * item.label.length ? "start" : "middle"}" ${mid < 3 * item.label.length ? 'dx="-8"' : ""}>${item.label}</text>`;
   });
   if (usual) out += `<line x1="0" x2="${PW}" y1="${y(usual)}" y2="${y(usual)}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"/>`;
   el.innerHTML = svg(W, T + H + 20, label, out);
+  // A card that is a link opens its page wherever it is tapped
+  if (el.closest("a")) return;
   const sel = el.querySelector(".sel");
   scrub(el, items.length, PW, {
     label, text: i => `${items[i].head}, ${items[i].text}`,

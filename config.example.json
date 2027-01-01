@@ -12,6 +12,7 @@
     {"name": "Football club", "usd": 45, "day": 10, "until": "2027-11"},
     {"name": "Gardener", "pesos": 2500}
   ],
+  "company": {"name": "Studio", "bills": ["UTE Flat", "ANTEL Flat"]},
   "links": [
     {"name": "Home Assistant", "icon": "home", "url": "https://ha.example.com", "note": "Lights and sensors"},
     {"name": "UTE", "icon": "bolt", "url": "https://portal.ute.com.uy/clientes/tramites-y-servicios/servicios-en-linea", "note": "Bills and tariff"},

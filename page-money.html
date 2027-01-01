@@ -12,8 +12,6 @@
 <link rel="apple-touch-icon" href="icon.png">
 <style>
   /*SHARED*/
-  /* A purchase that is so big that it says nothing about other months */
-  :root { --once: light-dark(#b8457f, #cf5f97); }
   .home { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -10px 0 4px; padding-right: 12px; font-weight: 600; text-decoration: none; }
   .home .chev { color: inherit; transform: rotate(180deg); }
   .words { max-width: 620px; padding-bottom: 54px; }
@@ -30,15 +28,10 @@
   #since .small { display: block; font-weight: 400; }
   #by { margin: 16px 0 12px; }
   .legend b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
-  .legend i.tick { width: 2px; height: 14px; border-radius: 0; }
 
   .group { display: grid; grid-template-columns: 1fr auto 8px; gap: 5px 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 0 10px; cursor: pointer; font-weight: 500; font-variant-numeric: tabular-nums; }
   .group .bar, .group .small { grid-column: 1 / -1; font-weight: 400; }
   #groups { margin-top: 12px; }
-  .bar { position: relative; display: flex; gap: 2px; height: 14px; align-items: center; }
-  .bar i { height: 8px; }
-  .bar i:last-of-type { border-radius: 0 4px 4px 0; }
-  .bar u { position: absolute; top: 0; width: 2px; height: 14px; background: var(--ink); box-shadow: 0 0 0 1px var(--card); }
 
   .spent summary { display: grid; grid-template-columns: 1fr auto 8px; gap: 6px 10px; align-items: center; list-style: none; font-variant-numeric: tabular-nums; }
   .spent summary::-webkit-details-marker { display: none; }
@@ -51,6 +44,9 @@
   .spent p span:last-child { white-space: nowrap; }
   #fixed p small, #plans small { display: block; }
   #fixed, #food { margin-top: 12px; }
+  #company-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 4px; }
+  #company-due p { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
+  #company-due small { font-weight: 400; color: var(--ink-2); }
   #ahead + details { margin-top: 12px; }
 
   .list { list-style: none; margin: 10px 0 -6px; padding: 0; }
@@ -138,6 +134,21 @@
           <details><summary>Each one</summary><div class="spent" id="plans"></div></details>
         </section>
       </div>
+      <section class="card" id="company-card">
+        <h2 id="company-name"></h2>
+        <p class="fig" id="company-fig"></p>
+        <p class="soft" id="company-note"></p>
+        <div id="company-due" style="margin-top:10px"></div>
+        <div class="chart" id="company-chart"></div>
+        <div class="legend" id="company-legend"></div>
+        <h3 id="kinds-title">What it pays, and how much that normally is</h3>
+        <div id="company-kinds"></div>
+        <div id="company-euros">
+          <h3>Euros exchanged for pesos</h3>
+          <p class="soft" id="euros-note"></p>
+          <details><summary>Each time</summary><div class="spent" id="euros"></div></details>
+        </div>
+      </section>
       <section class="card" id="big-card">
         <h2>Biggest purchases</h2><p class="soft" id="big-note"></p>
         <ul class="list" id="big"></ul>
@@ -181,10 +192,9 @@ const DATA = /*DATA*/null;
 /*SHARED*/
 
 // ---------- Only this page. money.py did the arithmetic. ----------
-const { until, lines, months, normal, bills, instalments, costs } = DATA.money;
+const { until, lines, months, normal, bills, instalments, costs, company } = DATA.money;
 // at is the month that is shown
 const state = { at: months.length - 1, by: "month", all: false };
-const KINDS = [["house", "Fixed"], ["people", "Day to day"], ["once", "Big single purchases"]];
 const color = l => ({ monthly: "house", big: "once" })[l.kind] ?? "people";
 const total = l => sum(l.map(x => x.pesos));
 const within = (first, last) => lines.filter(l => l.day >= first && l.day <= last);
@@ -350,6 +360,38 @@ function drawPlans() {
   fill("plans", ...plansNow.filter(l => left(l) !== 0).map(l => line(l.what, l.part ? `${l.part[0]} of ${l.part[1]} paid, until ${when(next(left(l)) + "-01", { month: "short" })}` : "", peso(l.pesos))));
 }
 
+// What a company pays from its own account. It is never a part of what is above.
+function drawCompany() {
+  $("company-card").hidden = !company;
+  if (!company) return;
+  const { name, costs, months, normal, kinds, exchanges, coming } = company, m = months.at(-1), date = d => when(d, { day: "numeric", month: "short", year: "numeric" });
+  $("company-name").textContent = name;
+  $("company-fig").textContent = m ? peso(m.pesos) : "Nothing yet";
+  $("company-note").textContent = `${m ? `Paid in ${when(m.month + "-01", { month: "long" })}${m.whole ? "" : ` up to ${dayName(company.until)}`}.${normal && m.whole ? ` ${capital(versus(m.pesos / normal))} a normal month, ${peso(normal)}.` : ""} ` : ""}This isn't in your own spending.`;
+  fill("company-due", ...coming.map(c => line(c.what, `due ${weekday(c.day)}`, peso(c.pesos))));
+  $("company-chart").hidden = months.length < 2;
+  if (months.length > 1) columns($("company-chart"), months.slice(-12).map(x => ({ parts: [["house", cash(x.pesos)]], faint: !x.whole, label: when(x.month + "-01", { month: "short" }).slice(0, 3), head: peso(x.pesos), text: monthName(x.month) })), 96, `What the company paid by month, in ${unit()}`, null, normal && cash(normal));
+  legend("company-legend", months.length > 1 && normal ? [["", "A normal month", "dash"]] : []);
+  $("kinds-title").hidden = !kinds.length;
+  const most = kinds[0]?.pesos;
+  fill("company-kinds", ...kinds.map(k => {
+    const box = node("details", null, "spent"), head = node("summary"), bar = node("i"), mine = costs.filter(c => c.what === k.what).reverse();
+    bar.style.width = `${k.pesos / most * 100}%`;
+    const what = node("span", k.what);
+    // Not everything comes every month
+    if (k.last < shift(company.until, -45)) what.append(node("small", `last ${dayName(k.last)}`));
+    head.append(what, node("span", peso(k.pesos)), chevron(), bar);
+    box.append(head, ...mine.slice(0, 12).map(c => line(date(c.day), "", peso(c.pesos))));
+    return box;
+  }));
+  const year = exchanges.filter(x => x.eur && x.day > shift(TODAY, -365)), last = year.at(-1), rate = x => x.pesos / x.eur, euro = v => `€\u00a0${num(v)}`;
+  $("company-euros").hidden = !last;
+  if (!last) return;
+  const best = year.reduce((a, b) => rate(b) > rate(a) ? b : a), worst = year.reduce((a, b) => rate(b) < rate(a) ? b : a);
+  $("euros-note").textContent = `${euro(last.eur)} on ${dayName(last.day)}, at ${num(rate(last), 2)} pesos a euro.${year.length > 2 ? ` In the last year the rate was between ${num(rate(worst), 2)} (${when(worst.day, { month: "long" })}) and ${num(rate(best), 2)} (${when(best.day, { month: "long" })}), and ${num(sum(year.map(x => x.pesos)) / sum(year.map(x => x.eur)), 2)} on average.` : ""}`;
+  fill("euros", ...[...exchanges].reverse().slice(0, 24).map(x => line(date(x.day), x.eur ? `${euro(x.eur)} at ${num(rate(x), 2)}` : "", peso(x.pesos))));
+}
+
 function drawBig() {
   const top = lines.filter(l => l.kind !== "monthly" && l.pesos > 0).sort((a, b) => b.pesos - a.pesos).slice(0, 6);
   $("big-card").hidden = !months.length || !top.length;
@@ -383,7 +425,7 @@ function drawFood() {
     const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(pesos)), bar = node("i");
     money.append(node("small", `${num(pesos / whole * 100)}%`));
     bar.style.cssText = `width:${Math.max(0, pesos / rows[0].pesos * 100)}%;background:var(--people)`;
-    head.append(node("span", name === "fees" ? "Delivery and charges" : groupName(name)), money, chevron(), bar);
+    head.append(node("span", groupName(name)), money, chevron(), bar);
     box.append(head, ...products.slice(0, 10).map(([what, on]) => line(what, on.size > 1 ? `${on.size} times` : "", peso(spent(on)))));
     if (products.length > 10) box.append(line(`${products.length - 10} more`, "", peso(sum(products.slice(10).map(p => spent(p[1]))))));
     return box;
@@ -465,7 +507,7 @@ function go(at) {
   route();
 }
 function drawAll() {
-  drawScene(); drawSoon(); drawMonth(); drawFixed(); drawPlans(); drawBig(); drawFood(); drawTables();
+  drawScene(); drawSoon(); drawMonth(); drawFixed(); drawPlans(); drawCompany(); drawBig(); drawFood(); drawTables();
   $("foot").textContent = `${months.length ? `The card is known from ${when(cardSince, { day: "numeric", month: "long", year: "numeric" })} to ${when(until, { day: "numeric", month: "long", year: "numeric" })}. ` : ""}${RATE ? `US dollars are at the rate of ${dayName(DATA.dollar.day)}, also for older months: US$\u00a01 is $\u00a0${num(RATE, 2)}. ` : ""}Updated ${DATA.made}.`;
   route();
 }

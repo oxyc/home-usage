@@ -30,6 +30,7 @@ The page about money is for everything that you pay, in both homes together. It 
 - Where it went, by group, by shop and down to every purchase, and how far each group is from normal
 - What is fixed every month, and what is left of your instalments, until the last one
 - What was on your grocery receipts
+- What your company pays, if you have one, and the euros it exchanged for pesos. It is never a part of your own spending
 
 ![The page about money with invented data](example-money.png)
 
@@ -64,6 +65,8 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      `pesos` or `usd` for a month. With a `day` of the month it is also in what is to pay soon. `until` is its last month,
      such as `"2027-11"`. These are your own numbers, so they never count as money that was spent. Leave out what is on
      the card or in `money.json`, or it counts twice.
+   - `company`: the `name` of a company of yours, and the `bills` that it pays for you, named as on the page, such as
+     `UTE Flat`. They are left out of your own spending. Leave it out if you have none.
    - `links`: the apps at the top. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
      `basket`, `wifi`, `bolt` or `globe`, or the path of a picture, such as `icons/films.png`. Git ignores `icons/`.
 3. Save your UTE login in the keychain. The user name is your cédula, or the RUT for a company, without dots or
@@ -106,6 +109,16 @@ it they only say what is known so far. Without the file they don't show spending
   {"day": "2026-12-10", "pesos": 820, "group": "online", "what": "Lamp shop", "usd": 20.4},
   {"day": "2026-12-11", "pesos": 3240, "group": "home", "what": "Washing machine, instalments", "part": [9, 12]}
 ]}
+```
+
+What left your bank accounts comes from `accounts.json`, up to and including the day in `until`. `paid` are your own
+bills: one with the same name and pesos isn't shown as still to pay. It never adds to your spending. `company` has what
+the company paid and the euros it exchanged. `eur` is optional. Without the file only the company's bills are known:
+
+```json
+{"until": "2026-12-31", "paid": [{"day": "2026-12-28", "what": "UTE Beach house", "pesos": 3100}],
+ "company": {"costs": [{"day": "2026-12-07", "what": "Social security", "pesos": 9800}],
+             "exchanges": [{"day": "2026-12-22", "pesos": 21500, "eur": 500}]}}
 ```
 
 - `bills` and `subscriptions` are the groups that come back every month. So does anything that ends in `, instalments`.

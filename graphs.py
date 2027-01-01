@@ -195,13 +195,14 @@ def main():
     before = config.get("tariff_before", {})
     usage = {place: read_hours(db, place) for place in config["homes"].values() if place in saved}
     lived = insights.lived_in(usage)
-    dollar, receipts = read("dollar.json", None), read("groceries.json", [])
+    dollar, receipts, today = read("dollar.json", None), read("groceries.json", []), datetime.now().date().isoformat()
     # pull_ose.py makes the tables of the water
     has_water = "ose" in config and has_table(db, "water")
+    accounts = read("accounts.json", {})
     spent = money.build(
         read("money.json", {}), db.execute("SELECT place, due, pesos FROM bills").fetchall(),
         db.execute("SELECT place, due, pesos, paid FROM water_bills").fetchall() if has_water else [],
-        config, dollar and dollar["pesos"], datetime.now().date().isoformat(),
+        accounts, config, dollar and dollar["pesos"], today,
     )
     made = datetime.now().strftime("%-d %b %Y, %H:%M")
     data = {
@@ -209,12 +210,17 @@ def main():
         "links": [picture(link) for link in config["links"]],
         "dates": config.get("dates", []),
         "weather": read("weather.json", {}),
-        "money": money.summary(spent, receipts),
+        "money": money.summary(spent, receipts, today),
         "dollar": dollar,
         "water": water(db, config["ose"]["home"]) if has_water else None,
         "homes": {
             place: {
                 **home(db, place, usage[place], lived[place], before.get(place)),
+                # The due days of the bills that left a bank account already
+                "settled": [
+                    due for due, pesos in db.execute("SELECT due, pesos FROM bills WHERE place = ? AND due >= ?", (place, today))
+                    if money.has_left({"what": f"UTE {place}", "day": due, "pesos": pesos}, money.payments(accounts))
+                ],
                 "drawing": config.get("drawings", {}).get(place, "house"),
             }
             for place in usage

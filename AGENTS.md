@@ -28,13 +28,17 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the logins of UTE and OSE.
   Test before pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
-- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json`, `dollar.json`, `usage.html` or `money.html`, or put
+- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json`, `accounts.json`, `dollar.json`, `usage.html` or `money.html`, or put
   home names, addresses, account or ID numbers, receipts, shops or real usage in code, commits or screenshots.
   `example.png` and `example-money.png` have invented data.
 - `graphs.py` builds two pages, each as one file: `page.html` becomes `usage.html` and `page-money.html` becomes
   `money.html`. `shared.css` and `shared.js` go into both, so each page has to define `drawAll()` and `route()`.
 - `money.py` does all the arithmetic about money, for both pages. Totals have to add up to `money.json` plus the bills in
   `usage.db`, each bill once. What is in `fixed` in `config.json` was never seen as a payment, so keep it out of them.
+- What a company pays (`company` in `config.json` and `accounts.json`) is its own money. Keep it out of every total of the
+  people who live here, on both pages.
+- `accounts.json` is made on the Mac from the bank's exports, once a month, and copied to the server. Only what the page
+  shows goes there, so no balances and no account numbers.
 - On the server, the host replaces `groceries.json` and `money.json` once each morning, before 06:30 (roles
   `start_page_groceries`, which reads the receipts in Gondola, and `start_page_money` in https://github.com/oxyc/homelab).
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.

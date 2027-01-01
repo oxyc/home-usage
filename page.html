@@ -49,7 +49,17 @@
   .money h2 { display: flex; justify-content: space-between; align-items: center; }
   .money .fig { display: block; margin-top: 6px; }
   .money .fig small { margin-left: 8px; }
-  .money p + p { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
+  .money .chart { pointer-events: none; }
+  .money .both { margin-top: 8px; }
+  .money .legend, .money .chart + .small { margin: 8px 0 12px; }
+  .money .part { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; border-top: 1px solid var(--line); padding: 9px 0 7px; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .money .part .bar, .money .part .small { grid-column: 1 / -1; font-weight: 400; }
+  .money .part + .small { margin-top: 4px; }
+  .money .pay { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
+  @media (min-width: 900px) {
+    .money .both { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; align-items: start; margin-top: 14px; }
+    .money .part:first-child { border-top: 0; padding-top: 2px; }
+  }
 
   .legend i.mark { height: 2px; width: 12px; border-radius: 0; }
   .legend i.ramp { width: 64px; height: 8px; border-radius: 4px; }
@@ -190,6 +200,7 @@
         </div>
       </section>
       <a class="card money" id="money-card" href="money.html"></a>
+      <a class="card money" id="groceries-card" href="money.html#food-card"></a>
 
       <div class="stack" id="overview">
         <div class="back-row">
@@ -411,7 +422,7 @@ function worthALook(h) {
   const moved = h.since && next.since && shift(next.since, 15) >= h.since && paid.at(-1)?.[0] < shift(h.since, 30);
   if (next.pesos && last && !moved && next.pesos > 1.5 * last)
     items.push({ warn: true, icon: "bill", to: "bill-card", title: `Next bill is at ${peso(next.pesos)}`, text: `${times(next.pesos / last) ?? "More than"} the last one, ${peso(last)}.` });
-  const due = home.bills.find(b => b[0] >= TODAY && b[1] > 0);
+  const due = home.bills.find(b => b[0] >= TODAY && b[1] > 0 && !home.settled.includes(b[0]));
   if (due) {
     const wait = (Date.parse(due[0]) - Date.parse(TODAY)) / DAY, was = home.bills.find(b => b[0].slice(0, 7) === `${due[0].slice(0, 4) - 1}${due[0].slice(4, 7)}`);
     if (wait <= 14) items.push({ icon: "date", to: "bill-card", title: `Bill of ${peso(due[1])} due ${weekday(due[0])}`, text: `${inDays(wait)}${was ? ` A year ago it was ${peso(was[1])}.` : ""}` });
@@ -511,7 +522,7 @@ function drawTop() {
 
   // This home first, but nothing in the other one is missed
   // The bills of UTE and OSE are in there. The others belong to no home.
-  const bills = soon().filter(c => c.kind === "bill" && !/^(UTE|OSE) /.test(c.what)).map(c => ({ c, wait: (Date.parse(c.day) - Date.parse(TODAY)) / DAY })).filter(b => b.wait <= 14)
+  const bills = [...soon(), ...DATA.money.company].filter(c => c.kind === "bill" && !/^(UTE|OSE) /.test(c.what)).map(c => ({ c, wait: (Date.parse(c.day) - Date.parse(TODAY)) / DAY })).filter(b => b.wait <= 14)
     .map(({ c, wait }) => ({ icon: "bill", home: state.view, title: `${c.what} bill of ${peso(c.pesos)} due ${weekday(c.day)}`, text: inDays(wait) }));
   const mine = i => i.home === state.view, items = [...NAMES.flatMap(n => worthALook(HOME[n])), ...bills].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
   const dates = datesDue().map(d => {
@@ -535,6 +546,7 @@ function drawTop() {
     return li;
   }));
   drawMoney();
+  drawGroceries();
 
   // Five weeks from a Monday, a lane for each home
   const lanes = [...NAMES].sort((a, b) => HOME[b].main - HOME[a].main), end = shift(TODAY, (7 - (new Date(TODAY).getUTCDay() || 7))), first = shift(end, -34);
@@ -679,20 +691,51 @@ function drawEach(h, p) {
   columns($("each"), items.map(i => ({ ...i, faint: i.part })), 110, `Electricity ${state.by} by ${state.by}`, i => { if (shown[i].first !== p.first) goPeriod(shown[i].last); });
 }
 
-// A few lines of the money page, which has the rest
+// A row for each group: what was spent, and a line where it normally is
+function bars(groups, note) {
+  const most = Math.max(...groups.map(g => Math.max(g[1], g[2] ?? 0))), box = node("div");
+  box.append(...groups.map(([group, pesos, usual]) => {
+    const row = node("div", null, "part"), bar = node("span", null, "bar", { "aria-hidden": "true" }), i = node("i");
+    i.style.cssText = `width:${Math.max(0, pesos) / most * 100}%;background:var(--people)`;
+    bar.append(i);
+    if (usual) { const u = node("u"); u.style.left = `calc(${usual / most * 100}% - 1px)`; bar.append(u); }
+    row.append(node("span", groupName(group)), node("span", peso(pesos)), bar);
+    return row;
+  }));
+  if (groups.some(g => g[2])) box.append(node("p", note, "small"));
+  return box;
+}
+const title = text => { const head = node("h2", text); head.append(chevron()); return head; };
+// The money page in short: the months, where most of it went and what is to pay
 function drawMoney() {
-  const { month, change, receipts } = DATA.money, known = soon(), head = node("h2", "Money");
-  $("money-card").hidden = !month && !known.length && !receipts;
-  head.append(chevron());
-  fill("money-card", head, month && fig(peso(month.pesos), span(month.first, month.last, false)),
+  const { month, change, months, normal, groups } = DATA.money, known = soon();
+  $("money-card").hidden = !month && !known.length;
+  const chart = node("div", null, "chart"), left = node("div"), both = node("div", null, "both");
+  left.append(chart, node("div", null, "legend", { id: "money-legend" }));
+  if (month) both.append(left, bars(groups, `The line in a bar is ${month.whole ? "a normal month" : "the same days of a normal month"}.`));
+  fill("money-card", title("Money"), month && fig(peso(month.pesos), span(month.first, month.last, false)),
     month?.normal ? node("p", `${capital(thanNormal(month))}.${change ? ` Biggest change: ${groupName(change.group).toLowerCase()}, ${peso(Math.abs(change.pesos))} ${change.pesos > 0 ? "more" : "less"}.` : ""}`, "soft") : null,
     month && noStatement(month.last) ? node("p", `No new card statement since ${dayName(month.last)}.`, "soft") : null,
-    known.length ? node("p", `${peso(sum(known.map(c => c.pesos ?? 0)))} to pay in the next 30 days, as far as known.`, "soft") : null,
-    !month && receipts ? node("p", "What was on the grocery receipts.", "soft") : null);
+    month ? both : null,
+    known.length ? node("p", `${peso(sum(known.map(c => c.pesos ?? 0)))} to pay in the next 30 days, as far as known.`, "soft pay") : null);
+  if (!month) return;
+  columns(chart, months.map((m, i) => ({ parts: KINDS.map(([name], k) => [name, Math.max(0, cash(m.parts[k]))]), faint: !m.whole, on: i === months.length - 1, label: when(m.month + "-01", { month: "short" }).slice(0, 3) })), 120, `Spending by month, in ${unit()}`, null, normal && cash(normal));
+  legend("money-legend", [...KINDS.filter((_, k) => months.some(m => m.parts[k] > 0)), ...(normal ? [["", "A normal month", "dash"]] : [])]);
+}
+// The receipts in short. They are a part of the money above, not on top of it.
+function drawGroceries() {
+  const g = DATA.money.groceries, chart = node("div", null, "chart"), left = node("div"), both = node("div", null, "both");
+  $("groceries-card").hidden = !g;
+  if (!g) return;
+  left.append(chart, node("p", "By week, from the receipts.", "small"));
+  both.append(left, ...(g.kinds.length ? [bars(g.kinds, "The line in a bar is the 30 days before.")] : []));
+  fill("groceries-card", title("Groceries"), fig(peso(g.pesos), "last 30 days"),
+    node("p", `${count(g.n, "receipt")}, the last one of ${weekday(g.last)}.${g.before ? ` ${capital(versus(g.pesos / g.before))} the 30 days before.` : ""}`, "soft"), both);
+  columns(chart, g.weeks.map(([week, pesos], i) => ({ parts: [["people", cash(pesos)]], faint: shift(week, 6) > TODAY, label: (g.weeks.length - 1 - i) % 3 ? "" : when(week, { day: "numeric", month: "short" }) })), 120, `Groceries by week, in ${unit()}`);
 }
 
 function drawBill({ home, get, days }) {
-  const past = home.bills.filter(b => b[0] < TODAY), due = home.bills.filter(b => b[0] >= TODAY && b[1] > 0), next = home.next, last = home.bills.filter(b => b[1] > 0).at(-1)?.[1];
+  const past = home.bills.filter(b => b[0] < TODAY), due = home.bills.filter(b => b[0] >= TODAY && b[1] > 0 && !home.settled.includes(b[0])), next = home.next, last = home.bills.filter(b => b[1] > 0).at(-1)?.[1];
   $("due").hidden = !due.length;
   if (due.length) {
     const text = node("div"), [day, pesos] = due[0], was = home.bills.find(b => b[0].slice(0, 7) === `${day.slice(0, 4) - 1}${day.slice(4, 7)}`);
