@@ -12,6 +12,7 @@ It has one page per home, with a switch between them, and opens on the one you u
   strong wind, or a date of your own, such as a tax with a discount
 - The weather and the sea now, and the next seven days with gusts and UV. Tap a day for its hours.
 - What groceries cost, by month and by kind of product, if you have your receipts somewhere
+- What you spend by card and on bills, by month and by group, if something writes it down for you
 - A week, a month, a year or everything: usage, cost, and how it compares with the one before
 - Every hour of every day, which makes it easy to spot something that runs all day
 - What runs for hours (a pool pump, a fridge) and what comes and goes (cooking, washing), or *valle*, *llano* and *punta*
@@ -73,6 +74,14 @@ them. Each line has a group, a product and its pesos. The group can be any word,
 
 ```json
 [{"day": "2026-12-31", "pesos": 350, "lines": [["dairy", "Milk", 200], ["fees", "Delivery", 150]]}]
+```
+
+Spending comes from `money.json`: card purchases and bills, oldest first, each in pesos with a group of your own, or
+`null`. `checked` is true once a card statement has the purchase; the page counts the others as not on a statement yet.
+`until` is the closing day of the newest statement. Without the file the page doesn't show spending:
+
+```json
+{"until": "2026-12-11", "spends": [{"day": "2026-12-10", "pesos": 120, "group": "snacks", "what": "Kiosk", "checked": true}]}
 ```
 
 ## On a server and your phone
