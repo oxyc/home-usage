@@ -26,7 +26,7 @@ DAYS = {
 
 def ask(url, place, **fields):
     """Return Open-Meteo's answer for a place, given as [latitude, longitude]."""
-    query = {"latitude": place[0], "longitude": place[1], "timezone": "America/Montevideo", "forecast_days": 3}
+    query = {"latitude": place[0], "longitude": place[1], "timezone": "America/Montevideo", "forecast_days": 7}
     query |= {part: ",".join(names) for part, names in fields.items()}
     with urlopen(f"{url}?{urlencode(query)}", timeout=20) as answer:
         return json.load(answer)

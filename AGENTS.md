@@ -25,8 +25,11 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the UTE login. Test before
   pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
-- This repo is public. Never commit `config.json`, `usage.db`, `weather.json` or `usage.html`, or put home names, addresses, account or
-  ID numbers, or real usage in code, commits or screenshots. `example.png` has invented data.
+- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json` or `usage.html`, or put
+  home names, addresses, account or ID numbers, receipts or real usage in code, commits or screenshots. `example.png`
+  has invented data.
+- On the server, `groceries.json` is replaced every hour by the host (role `start_page_groceries` in
+  https://github.com/oxyc/homelab), which reads the receipts in Gondola.
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.
 - `insights.py` guesses who was home and when they cooked. Call these guesses when you answer from them. Hourly values
   can't tell a washing machine from a water heater, or a pump that stopped from something else that started.

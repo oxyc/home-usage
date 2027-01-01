@@ -192,7 +192,13 @@
   .meals span:last-child { text-align: right; }
 
   .outside { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 6px; }
-  #outside-days :is(th, td):not(:first-child) { padding-left: 10px; }
+  #outside-when { font-size: 15px; font-weight: 600; margin: 14px 0 2px; scroll-margin-top: calc(var(--top) + 12px); }
+  #outside-days { margin: 0 -10px; }
+  #outside-days :is(th, td) { padding-left: 10px; }
+  #outside-days :is(th, td):last-child { padding-right: 10px; }
+  #outside-days tr:has(button) { cursor: pointer; }
+  #outside-days .on td { background: var(--page); }
+  #outside-days button { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
   #outside-days th { white-space: normal; vertical-align: bottom; }
   #outside-days small { display: block; color: var(--ink-2); font-size: 12px; }
   #outside-hours { margin-bottom: 4px; padding-left: 0; }
@@ -200,6 +206,16 @@
   #outside-hours :is(th, td):first-child { position: sticky; left: 0; background: var(--card); color: var(--ink-2); padding: 4px 8px 4px 18px; }
   #outside-hours svg { width: 20px; height: 20px; display: block; margin-left: auto; }
   #outside-note { margin-top: 10px; }
+
+  #groceries { margin: 14px 0 8px; }
+  .spent summary { display: grid; grid-template-columns: 1fr auto 8px; gap: 6px 10px; align-items: center; list-style: none; font-variant-numeric: tabular-nums; }
+  .spent summary::-webkit-details-marker { display: none; }
+  .spent summary small { color: var(--ink-2); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .spent summary i { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--house); }
+  .spent[open] .chev { transform: rotate(90deg); }
+  .spent p { display: flex; justify-content: space-between; gap: 12px; padding: 5px 18px 5px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .spent p:last-child { padding-bottom: 14px; }
+  .spent p span:last-child { white-space: nowrap; }
 
   .rank { margin-top: 12px; }
   .rank div { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
@@ -287,7 +303,8 @@
       <section class="card" id="outside-card">
         <h2>Outside</h2>
         <div class="outside" id="outside"></div>
-        <div class="scroll" id="outside-hours" tabindex="0" role="region" aria-label="The next 24 hours"></div>
+        <h3 id="outside-when" aria-live="polite"></h3>
+        <div class="scroll" id="outside-hours" tabindex="0" role="region" aria-labelledby="outside-when"></div>
         <div id="outside-days"></div>
         <p class="small" id="outside-note"></p>
       </section>
@@ -334,6 +351,13 @@
           <h2>A typical day</h2><p class="soft" id="typical-note"></p>
           <div class="legend" id="typical-legend"></div>
           <div class="chart" id="typical" style="margin-top:18px"></div>
+        </section>
+        <section class="card" id="groceries-card">
+          <h2>Groceries</h2>
+          <p class="fig" id="groceries-fig" style="margin-top:6px"></p>
+          <p class="soft" id="groceries-note"></p>
+          <div class="chart" id="groceries"></div>
+          <div id="groceries-groups"></div>
         </section>
       </div>
 
@@ -553,7 +577,7 @@ function worthALook(h) {
     const wait = (Date.parse(due[0]) - Date.parse(TODAY)) / DAY, was = home.bills.find(b => b[0].slice(0, 7) === `${due[0].slice(0, 4) - 1}${due[0].slice(4, 7)}`);
     if (wait <= 14) items.push({ icon: "date", to: "bill-card", title: `Bill of ${peso(due[1])} due ${weekday(due[0])}`, text: `${inDays(wait)}${was ? ` A year ago it was ${peso(was[1])}.` : ""}` });
   }
-  const windy = outside(h)?.days.find(d => d.gusts >= STRONG_WIND);
+  const windy = outside(h)?.days.slice(0, 3).find(d => d.gusts >= STRONG_WIND);
   if (windy) items.push({ warn: true, icon: "wind", to: "outside-card", title: `Strong wind ${windy.day === TODAY ? "today" : `on ${weekday(windy.day)}`}`, text: `Gusts up to ${num(windy.gusts)} km/h. Secure what can blow away.` });
   return items.map(i => ({ ...i, home: h.name }));
 }
@@ -800,6 +824,7 @@ function drawOverview() {
   drawEach(h, p);
   drawMeals(days, known.filter(d => h.lived(d) === living), get);
   drawStays(h, days, living);
+  drawGroceries(p);
   $("typical-card").hidden = !occupied.length && !empty.length;
   if ($("typical-card").hidden) return;
 
@@ -891,6 +916,46 @@ function drawEach(h, p) {
   columns($("each"), items.map(i => ({ ...i, faint: i.part })), 110, `Electricity ${state.by} by ${state.by}`, i => { if (shown[i].first !== p.first) goPeriod(shown[i].last); });
 }
 
+// The saved receipts. They belong to no home, so both homes show the same.
+function drawGroceries(p) {
+  const all = DATA.groceries, inside = q => all.filter(r => r.day >= q.first && r.day <= q.last), total = l => sum(l.map(r => r.pesos));
+  $("groceries-card").hidden = !all.length || p.last < all[0].day;
+  if ($("groceries-card").hidden) return;
+  // "All" ends with the electricity, and a receipt can be newer
+  const mine = state.by === "all" ? all : inside(p), before = state.by === "all" ? [] : inside(period(state.by, shift(p.first, -1)));
+  $("groceries-fig").textContent = mine.length ? peso(total(mine)) : "No receipts";
+  $("groceries-note").textContent = [
+    mine.length > 1 ? `${count(mine.length, "receipt")}, ${peso(total(mine) / mine.length)} each on average.` : mine.length ? `1 receipt, from ${weekday(mine[0].day)}.` : "",
+    mine.length && before.length && p.last <= TODAY ? `${capital(versus(total(mine) / total(before)))} the ${state.by} before.` : "", "Only saved receipts count.",
+  ].filter(Boolean).join(" ");
+
+  const last = (state.by !== "all" && p.last < TODAY ? p.last : TODAY).slice(0, 7), months = [];
+  for (let m = last; m >= all[0].day.slice(0, 7); m = shift(m + "-01", -1).slice(0, 7)) months.unshift(m);
+  const shown = state.by === "all" ? months : months.slice(-12), every = Math.ceil(shown.length / 12);
+  $("groceries").hidden = shown.length < 2;
+  if (shown.length > 1) columns($("groceries"), shown.map((m, i) => {
+    const l = all.filter(r => r.day.startsWith(m)), on = state.by !== "all" && m >= p.first.slice(0, 7) && m <= p.last.slice(0, 7);
+    return { parts: [[on ? "house" : "quiet", total(l)]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: `${monthName(m)}, ${count(l.length, "receipt")}` };
+  }), 96, "Groceries by month, in pesos");
+
+  const groups = {};
+  for (const r of mine) for (const [group, name, pesos] of r.lines) {
+    const product = (groups[group ?? "other"] ??= {})[name] ??= { pesos: 0, on: new Set() };
+    product.pesos += pesos;
+    product.on.add(r);
+  }
+  const rows = Object.entries(groups).map(([name, products]) => ({ name, products: Object.entries(products).sort((a, b) => b[1].pesos - a[1].pesos), pesos: sum(Object.values(products).map(v => v.pesos)) })).sort((a, b) => b.pesos - a.pesos), whole = sum(rows.map(r => r.pesos));
+  fill("groceries-groups", ...rows.map(({ name, products, pesos }) => {
+    const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(pesos)), bar = node("i"), line = (a, b) => { const el = node("p"); el.append(node("span", a), node("span", b)); return el; };
+    money.append(node("small", `${num(pesos / whole * 100)}%`));
+    bar.style.width = `${Math.max(0, pesos / rows[0].pesos * 100)}%`;
+    head.append(node("span", name === "fees" ? "Delivery and charges" : capital(name.replaceAll("-", " "))), money, chevron(), bar);
+    box.append(head, ...products.slice(0, 10).map(([what, v]) => line(v.on.size > 1 ? `${what}, ${v.on.size} times` : what, peso(v.pesos))));
+    if (products.length > 10) box.append(line(`${products.length - 10} more`, peso(sum(products.slice(10).map(v => v[1].pesos)))));
+    return box;
+  }));
+}
+
 function drawBill({ home, get, days }) {
   const past = home.bills.filter(b => b[0] < TODAY), due = home.bills.filter(b => b[0] >= TODAY && b[1] > 0), next = home.next, last = home.bills.filter(b => b[1] > 0).at(-1)?.[1];
   $("due").hidden = !due.length;
@@ -915,8 +980,10 @@ function drawOutside(h) {
   if (!w) return;
   const block = (value, text) => { const el = node("div"); el.append(fig(value), node("p", text, "soft")); return el; };
   fill("outside", block(`${num(w.now.degrees)}°`, `${sky(w.now.code)}, wind ${num(w.now.wind)} km/h`), w.sea.degrees == null ? null : block(`${num(w.sea.degrees)}°`, `The sea, waves ${num(w.sea.waves, 1)} m`));
-  const now = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 13), next = w.hours.filter(t => t.hour >= now).slice(0, 24);
-  const strip = table("outside-hours", ["", ...next.map((t, i) => i === 0 ? "Now" : t.hour.endsWith("T00:00") ? when(t.hour.slice(0, 10), { weekday: "short" }) : t.hour.slice(11, 13))],
+  // The hours of the day that was tapped, or else the next 24
+  const now = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 13), day = w.days.slice(1).find(d => d.day === state.sky)?.day, next = w.hours.filter(t => day ? t.hour.startsWith(day) : t.hour >= now).slice(0, 24);
+  $("outside-when").textContent = day ? when(day, { weekday: "long", day: "numeric", month: "long" }) : "The next 24 hours";
+  const strip = table("outside-hours", ["", ...next.map((t, i) => i === 0 && !day ? "Now" : t.hour.endsWith("T00:00") && !day ? when(t.hour.slice(0, 10), { weekday: "short" }) : t.hour.slice(11, 13))],
     [["Sky", ...next.map(() => "")], ["°C", ...next.map(t => num(t.degrees))], ["Rain, %", ...next.map(t => num(t.rain))], ["Wind, km/h", ...next.map(t => num(t.wind))], ["UV", ...next.map(t => t.light ? num(t.uv) : "")]]).rows;
   next.forEach((t, i) => {
     const name = find(t.code)[2], svg = icon(!t.light && ["sun", "partly"].includes(name) ? "moon" : name);
@@ -924,8 +991,21 @@ function drawOutside(h) {
     strip[1].cells[i + 1].append(svg);
     if (num(t.uv) >= 8) strip[5].cells[i + 1].className = "best";
   });
-  const rows = table("outside-days", ["", "°C", "Rain", "Gusts, km/h", "UV"], w.days.map(d => ["", `${num(d.min)}–${num(d.max)}`, `${num(d.rain)}%`, num(d.gusts), num(d.uv)])).rows;
-  w.days.forEach((d, i) => rows[i + 1].cells[0].append(node("b", d.day === TODAY ? "Today" : when(d.day, { weekday: "long" })), node("small", sky(d.code))));
+  // A whole day starts in the night, so show it from the morning on
+  $("outside-hours").scrollLeft = day ? strip[0].cells[7].offsetLeft - strip[0].cells[1].offsetLeft : 0;
+  const rows = table("outside-days", ["Tap a day", "°C", "Rain", "Gusts, km/h", "UV"], w.days.map(d => ["", `${num(d.min)}–${num(d.max)}`, `${num(d.rain)}%`, num(d.gusts), num(d.uv)])).rows;
+  w.days.forEach((d, i) => {
+    const on = d.day === (day ?? w.days[0].day), b = node("button", null, null, { type: "button", "aria-pressed": on });
+    b.append(node("b", d.day === TODAY ? "Today" : when(d.day, { weekday: "long" })), node("small", sky(d.code)));
+    rows[i + 1].cells[0].append(b);
+    rows[i + 1].className = on ? "on" : "";
+    rows[i + 1].onclick = () => {
+      state.sky = d.day;
+      drawOutside(h);
+      $("outside-days").querySelectorAll("button")[i].focus({ preventScroll: true });
+      $("outside-when").scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" });
+    };
+  });
   fill("outside-note", w.days.some(d => num(d.uv) >= 8) ? "UV 8 or more burns fast: stay in the shade around midday. " : null, `From ${w.at.slice(11)}, by `, node("a", "Open-Meteo", null, { href: "https://open-meteo.com/" }), ". Official warnings: ", node("a", "INUMET", null, { href: "https://www.inumet.gub.uy/" }), ".");
 }
 

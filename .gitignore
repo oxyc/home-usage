@@ -3,6 +3,7 @@ config.json
 usage.db*
 usage.html
 weather.json
+groceries.json
 icons/
 
 __pycache__/
