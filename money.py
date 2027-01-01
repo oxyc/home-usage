@@ -43,6 +43,16 @@ def month_end(month):
     return f"{month}-{monthrange(int(month[:4]), int(month[5:]))[1]:02}"
 
 
+def arrives(day, workdays):
+    """Return the day money paid on this day arrives: a payment due on a weekend goes out on the Monday after it, and it
+    takes this many weekdays."""
+    paid = date.fromisoformat(day)
+    paid += timedelta(7 - paid.weekday() if paid.weekday() >= 5 else 0)
+    for _ in range(workdays):
+        paid += timedelta(3 if paid.weekday() == 4 else 1)
+    return paid.isoformat()
+
+
 def next_month(month):
     return shift(month_end(month), 1)[:7]
 
@@ -287,7 +297,7 @@ def own_costs(fixed, rate):
     """Return the monthly costs of config.json in pesos, or without pesos if there is no rate for the dollar."""
     return [
         {"what": cost["name"], "pesos": cost["pesos"] if "pesos" in cost else rate and round(cost["usd"] * rate, 2)}
-        | {key: cost[key] for key in ("usd", "day", "until", "months") if key in cost}
+        | {key: cost[key] for key in ("usd", "day", "workdays", "until", "months") if key in cost}
         for cost in fixed
     ]
 
@@ -401,6 +411,7 @@ def read_forecast(lines, bills, months, plans, costs, dates, accounts, paid, lef
                 other = cost.get("months", {}).get(month)
                 pesos = cost["pesos"] if other is None else other * (rate if "usd" in cost else 1)
                 for day in (on(month, day) for day in days):
+                    day = arrives(day, cost["workdays"]) if "workdays" in cost else day
                     if day > start and month <= cost.get("until", month) and not was_paid(cost, day, left):
                         events.append((day, cost["what"], sign * pesos / len(days), {"kind": "fixed", "weekly": len(days) > 1}))
     events += [(item["due"], item["name"], -item["pesos"], {"kind": "date"}) for item in dates if item["due"] > start and item.get("pesos")]

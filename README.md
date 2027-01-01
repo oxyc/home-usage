@@ -77,7 +77,8 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
    - `forecast`: for the cash of the next 12 months, which starts from the balance in `accounts.json`. `income` and
      `transfers` come back every month, each with a `name`, a `day`, and `pesos` or `usd`. `months` has the months with
      another amount. Income can be in `eur` instead, `months` too: it becomes dollars at the rate of the newest of the
-     `exchanges` in `money.json`, less `fees_usd` for the way there. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
+     `exchanges` in `money.json`, less `fees_usd` for the way there. With `workdays` the `day` is when it is paid, and
+     it arrives that many weekdays later; a weekend day is paid on the Monday after it. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
      without, such as groceries: they count with their usual amount. `bills` are bills that will change: the `name` on
      the page, the new `pesos` and the `first` month it is due. That counts until a bill of that month or later comes.
      `card` are instalments that aren't on a statement yet: `pesos` a month, `of` how many, and the `first` month.
