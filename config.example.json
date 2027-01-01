@@ -1,5 +1,6 @@
 {
   "homes": {"ROCHA": "Beach house", "": "Flat"},
+  "drawings": {"Flat": "flat"},
   "internet": {"home": "Beach house", "limit_gb": 500},
   "links": [
     {"name": "Home Assistant", "icon": "home", "url": "https://ha.example.com", "note": "Lights and sensors"},

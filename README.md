@@ -14,6 +14,7 @@ It has one page per home, with a switch between them, and opens on the one you u
 - What runs for hours (a pool pump, a fridge) and what comes and goes (cooking, washing), or *valle*, *llano* and *punta*
 - Any single day, hour by hour
 - When somebody was home, and about when lunch and dinner were cooked. It guesses this from the usage alone
+- What lunch, dinner and the whole day used over time, in kWh and pesos
 - What each UTE tariff would have cost for the same usage, month by month
 - Your past UTE bills and the next one so far
 - Internet use per day, and how much of your monthly limit is gone
@@ -33,6 +34,7 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
 2. Copy `config.example.json` to `config.json` and fill it in:
    - `homes`: a part of the address that UTE has for the meter, such as the department, and the name you want to see.
      `""` matches every meter that nothing before it matched.
+   - `drawings`: `flat` for a home that isn't a house.
    - `tariff_before`: only if a home changed tariff before you started. UTE only tells the one of now. For example
      `{"Beach house": "TRS"}`, with `TRS` for simple, `TRD` for doble and `TRT` for triple. Later changes are noticed.
    - `internet`: which home it belongs to, and the monthly limit.
@@ -97,6 +99,9 @@ UTE login is.
 - UTE publishes hours about a day late. How far back it goes depends on the meter, from months to more than four years.
   What you have saved stays in `usage.db`.
 - Prices are in `graphs.py`, from 2025 on. UTE changes them every January. Older usage is shown without a cost.
+- A home counts as lived in once somebody is home on 9 of the last 14 days. It stays so, also over a holiday, until you
+  live in another home. There you see normal days and times away, and in a holiday home the visits. So when you move, the
+  page changes by itself after about a week, and compares the new home with the one you lived in before.
 - Costs are for the electricity with VAT. The fixed charge and the contracted power come on top.
 - The page warns at the top when nothing new has come from UTE for a few days.
 - The password is only sent to UTE's own login address. This only reads.

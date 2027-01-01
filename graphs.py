@@ -41,7 +41,7 @@ PRICES = {
 }
 NAMES = {"TRS": "simple", "TRD": "doble horario", "TRT": "triple horario"}
 PEAKS = (17, 18, 19)
-# The newest days also get what they would cost now, to tell what the next ones will cost
+# On the newest days, what runs for hours also gets what it would cost now, to tell what it will cost if it goes on
 RECENT = 14
 
 
@@ -88,17 +88,24 @@ def day_cost(day, kwh, month_kwh, tariff, peak, known):
     return bands, cost
 
 
-def home(db, place, tariff_before):
+def read_hours(db, place):
+    """Return {day: 24 kWh values, None where one is missing}."""
+    usage = {}
+    for start, kwh in db.execute("SELECT start, kwh FROM hours WHERE place = ? ORDER BY start", (place,)):
+        usage.setdefault(start[:10], [None] * 24)[int(start[11:13])] = round(kwh, 3)
+    return usage
+
+
+def home(db, place, usage, lived, tariff_before):
     status = db.execute(
         "SELECT read_at, tariff, peak_start, bill_since, bill_kwh, bill_pesos FROM ute_status WHERE place = ? ORDER BY read_at",
         (place,),
     ).fetchall()
     tariff, peak_now = status[-1][1] if status[-1][1] in NAMES else "TRT", status[-1][2] or 17
-    usage, months = {}, {}
-    for start, kwh in db.execute("SELECT start, kwh FROM hours WHERE place = ? ORDER BY start", (place,)):
-        hour = datetime.fromisoformat(start)
-        usage.setdefault(start[:10], [None] * 24)[hour.hour] = round(kwh, 3)
-        months.setdefault(start[:7], []).append((hour, kwh))
+    months = {}
+    for day, kwh in usage.items():
+        hours = [(datetime.fromisoformat(f"{day}T{h:02}:00"), v) for h, v in enumerate(kwh) if v is not None]
+        months.setdefault(day[:7], []).extend(hours)
     days, today = {}, datetime.now().date().isoformat()
     for day, kwh in usage.items():
         # The tariff and the peak hours can change. UTE only tells the ones of now, so days from before the first
@@ -117,16 +124,20 @@ def home(db, place, tariff_before):
         }
     for day in list(days)[-RECENT:]:
         month = sum(used for _, used in months[day[:7]])
-        _, cost = day_cost(day, usage[day], month, tariff, peak_now, prices(today))
+        _, cost = day_cost(day, days[day]["steady"], month, tariff, peak_now, prices(today))
         days[day]["now"] = round(sum(cost.values()), 1)
-    # A holiday home gets a list of the stays, and a home that people live in a list of the times it was empty
-    holiday_home = sum(day["home"] is True for day in days.values()) < len(days) / 2
+
+    def is_lived_in(day):
+        return any(first <= day and (last is None or day <= last) for first, last in lived)
+
     return {
         "days": days,
         "tariff": NAMES[tariff],
         "peak": peak_now,
-        "stays": insights.stays(usage) if holiday_home else None,
-        "empty": [run for run in insights.runs(usage, False) if run["first"] != run["last"]],
+        "lived": lived,
+        # A list of the visits for when it was a holiday home, and of the times away for when people lived there
+        "stays": [stay for stay in insights.stays(usage) if not is_lived_in(stay["first"])],
+        "empty": [run for run in insights.runs(usage, False) if run["first"] != run["last"] and is_lived_in(run["last"])],
         "months": {month: compare(hours) for month, hours in months.items() if prices(month)},
         "bills": db.execute("SELECT due, pesos FROM bills WHERE place = ? ORDER BY due", (place,)).fetchall(),
         "next": dict(zip(("since", "kwh", "pesos"), status[-1][3:])),
@@ -147,11 +158,17 @@ def main():
     db = sqlite3.connect(DATA / "usage.db")
     saved = {place for (place,) in db.execute("SELECT DISTINCT place FROM hours")}
     before = config.get("tariff_before", {})
+    usage = {place: read_hours(db, place) for place in config["homes"].values() if place in saved}
+    lived = insights.lived_in(usage)
     data = {
         "made": datetime.now().strftime("%-d %b %Y, %H:%M"),
         "links": [picture(link) for link in config["links"]],
         "homes": {
-            place: home(db, place, before.get(place)) for place in config["homes"].values() if place in saved
+            place: {
+                **home(db, place, usage[place], lived[place], before.get(place)),
+                "drawing": config.get("drawings", {}).get(place, "house"),
+            }
+            for place in usage
         },
         "internet": {
             "home": config["internet"]["home"],
