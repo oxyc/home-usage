@@ -407,7 +407,8 @@ function worthALook(h) {
   }
   const paid = home.bills.filter(b => b[1] > 0), last = paid.at(-1)?.[1], next = home.next;
   // The first bill after moving in is always higher than the ones of an empty home
-  const moved = h.since && shift(next.since, 15) >= h.since && paid.at(-1)?.[0] < shift(h.since, 30);
+  // Between two bills UTE has no start date for the next one
+  const moved = h.since && next.since && shift(next.since, 15) >= h.since && paid.at(-1)?.[0] < shift(h.since, 30);
   if (next.pesos && last && !moved && next.pesos > 1.5 * last)
     items.push({ warn: true, icon: "bill", to: "bill-card", title: `Next bill is at ${peso(next.pesos)}`, text: `${times(next.pesos / last) ?? "More than"} the last one, ${peso(last)}.` });
   const due = home.bills.find(b => b[0] >= TODAY && b[1] > 0);
@@ -702,7 +703,7 @@ function drawBill({ home, get, days }) {
   const r = next.pesos / last;
   $("bill-note").textContent = !last ? "" : r > 1 ? `Already ${times(r) ?? `${num((r - 1) * 100)}% more than`} the last one, ${peso(last)}.` : `The last one was ${peso(last)}.`;
   const own = sum(days.filter(d => d >= next.since && get(d).cost).map(d => cost(get(d))));
-  $("bill-small").textContent = `UTE's own count: ${num(next.kwh)} kWh since ${dayName(next.since)}.${next.pesos > own && own ? ` About ${peso(own)} of the bill is electricity, and the rest is fixed charges.` : ""}`;
+  $("bill-small").textContent = !next.since ? "UTE hasn't started counting the next bill yet." : `UTE's own count: ${num(next.kwh)} kWh since ${dayName(next.since)}.${next.pesos > own && own ? ` About ${peso(own)} of the bill is electricity, and the rest is fixed charges.` : ""}`;
   const shown = home.bills.slice(-12), items = shown.map(([d, p], i) => ({ parts: [["quiet", cash(p)]], label: i % 3 === (shown.length - 1) % 3 && i < shown.length - 1 ? when(d, { month: "short" }) : "", head: peso(p), text: `Due ${when(d, { day: "numeric", month: "short", year: "numeric" })}`, above: "" }));
   items.push({ parts: [["house", cash(next.pesos ?? 0)]], label: "Next", head: peso(next.pesos ?? 0), text: "Next bill, so far", above: next.pesos > Math.max(...shown.slice(-2).map(b => b[1])) ? num(cash(next.pesos)) : "" });
   columns($("bills"), items, 96, `The last bills and the next one, in ${unit()}`);
