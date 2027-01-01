@@ -525,8 +525,11 @@ function drawTop() {
   const bills = [...soon(), ...DATA.money.company].filter(c => c.kind === "bill" && !/^(UTE|OSE) /.test(c.what)).map(c => ({ c, wait: (Date.parse(c.day) - Date.parse(TODAY)) / DAY })).filter(b => b.wait <= 14)
     .map(({ c, wait }) => ({ icon: "bill", home: state.view, title: `${c.what} bill of ${peso(c.pesos)} due ${weekday(c.day)}`, text: inDays(wait) }));
   const { takes, usual, from, pesos } = DATA.dollar ?? {}, part = v => `${num(v * 100, 1)}%`;
-  const exchange = takes < .75 * usual ? [{ icon: "bill", home: state.view, title: `${from} has a better rate today`, text: `It takes ${part(takes)} instead of ${part(usual)}. About $\u00a0${pesos.toFixed(2)} for a dollar.`, url: "money.html#dollar-card" }] : [];
-  const mine = i => i.home === state.view, items = [...NAMES.flatMap(n => worthALook(HOME[n])), ...bills, ...exchange].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
+  const offer = from && DATA.dollar.offers.find(o => o.to >= TODAY);
+  const better = offer ? { title: `${from} buys and sells dollars at one price`, text: `${offer.from > TODAY ? `From ${weekday(offer.from)} until ${weekday(offer.to)}.` : offer.to > TODAY ? `Until ${weekday(offer.to)}.` : "Today is the last day."} It normally takes ${part(usual)}.` }
+    : takes < .75 * usual ? { title: `${from} has a better rate today`, text: `It takes ${part(takes)} instead of ${part(usual)}. About $\u00a0${pesos.toFixed(2)} for a dollar.` } : null;
+  const exchange = better ? [{ icon: "bill", home: state.view, ...better, url: "money.html#dollar-card" }] : [];
+  const mine = i => i.home === state.view, items = [...exchange, ...NAMES.flatMap(n => worthALook(HOME[n])), ...bills].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
   const dates = datesDue().map(d => {
     const li = node("li", null, "date"), a = node(d.url ? "a" : "div", null, "row", d.url ? { href: d.url } : {}), text = node("span"), done = node("button", "Done", "done", { type: "button", "aria-label": `Done: ${d.name}` });
     text.append(node("b", `${d.name}, by ${weekday(d.due)}`), node("span", [inDays(d.wait), d.note].filter(Boolean).join(" "), "soft"));

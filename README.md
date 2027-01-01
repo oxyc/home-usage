@@ -72,7 +72,7 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
    - `dollar`: where you change dollars, to use that rate instead of the middle one. `house` is its name on
      [Cambio Uruguay](https://api.cambio-uruguay.com/), `name` is for the page. `cut` is for when you always pay less than
      what it publishes: 0.005 is half a percent. When it publishes less than you normally pay, the front page says so.
-     Offers that it only sends by e-mail aren't in there. Optional.
+     Offers that it only sends by e-mail aren't in there, but can be in `money.json`. Optional.
    - `forecast`: for the cash of the next 12 months, which starts from the balance in `accounts.json`. `income` and
      `transfers` come back every month, each with a `name`, a `day`, and `pesos` or `usd`. `months` has the months with
      another amount. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
@@ -139,6 +139,8 @@ file only the company's bills are known, and there is no forecast:
 - `bills` and `subscriptions` are the groups that come back every month. So does anything that ends in `, instalments`.
 - `part` is which instalment it is, and of how many. Without it the page can't tell what is left to pay.
 - `usd` is what a purchase cost in dollars. `part` and `usd` are optional.
+- `offers`, next to `until`, has the days on which the place where you change dollars buys and sells them at one price:
+  `[{"from": "2026-12-21", "to": "2026-12-22"}]`. Optional.
 - Bills of UTE and OSE come from `usage.db`. Ones called `UTE <home>` or `OSE <home>` here are the same bills, and count
   once.
 

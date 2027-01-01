@@ -198,9 +198,11 @@ def main():
     dollar, receipts, today = read("dollar.json", None), read("groceries.json", []), datetime.now().date().isoformat()
     # pull_ose.py makes the tables of the water
     has_water = "ose" in config and has_table(db, "water")
-    accounts = read("accounts.json", {})
+    accounts, card = read("accounts.json", {}), read("money.json", {})
+    if dollar:
+        dollar["offers"] = card.get("offers", [])
     spent = money.build(
-        read("money.json", {}), db.execute("SELECT place, due, pesos FROM bills").fetchall(),
+        card, db.execute("SELECT place, due, pesos FROM bills").fetchall(),
         db.execute("SELECT place, due, pesos, paid FROM water_bills").fetchall() if has_water else [],
         accounts, config, dollar and dollar["pesos"], today,
     )

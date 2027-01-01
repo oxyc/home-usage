@@ -40,7 +40,8 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - `accounts.json` is made on the Mac from the bank's exports, once a month, and copied to the server. Only what the page
   needs goes there, so no account numbers and no list of movements.
 - The forecast only has what is known or comes back every month. Don't add a buffer or a guess for other purchases.
-- On the server, the host replaces `groceries.json` and `money.json` once each morning, before 06:30 (roles
+- On the server, the host replaces `groceries.json` and `money.json` each morning before 06:30, and `money.json` also at
+  15:15 and 18:15, because offers for changing dollars come by e-mail in the afternoon (roles
   `start_page_groceries`, which reads the receipts in Gondola, and `start_page_money` in https://github.com/oxyc/homelab).
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.
 - `insights.py` guesses who was home and when they cooked. Call these guesses when you answer from them. Hourly values

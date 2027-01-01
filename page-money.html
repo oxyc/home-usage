@@ -418,28 +418,29 @@ function drawBalance() {
   fill("steps", ...forecast.points.filter(p => p[0] <= shift(TODAY, 62)).flatMap(([d, , items]) => items.map(([name, v]) => line(name, date(d), `${v > 0 ? "+" : ""}${peso(v)}`))));
 }
 
-// What the exchange house gives for a dollar. On the days of a dot it took less than it normally does.
+// What the exchange house gives for a dollar. On the days of a dot it took less than it normally does, or had an offer.
 function drawDollar() {
   $("dollar-card").hidden = !DOLLAR;
   if (!DOLLAR) return;
-  const { days, usual, takes } = DOLLAR, name = DOLLAR.from, el = $("dollar"), rate = v => `$\u00a0${v.toFixed(2)}`, part = v => `${num(v * 100, 1)}%`, low = Math.floor(Math.min(...days.map(d => d[1]))), top = Math.ceil(Math.max(...days.map(d => d[1])));
+  const { days, usual, takes, offers } = DOLLAR, name = DOLLAR.from, el = $("dollar"), rate = v => `$\u00a0${v.toFixed(2)}`, part = v => `${num(v * 100, 1)}%`, low = Math.floor(Math.min(...days.map(d => d[1]))), top = Math.ceil(Math.max(...days.map(d => d[1])));
   const best = days.reduce((a, b) => b[1] > a[1] ? b : a), less = takes < .75 * usual, n = days.length;
+  const offered = day => offers.some(o => o.from <= day && day <= o.to), good = d => d[2] < .75 * usual || offered(d[0]), now = offers.find(o => o.to >= TODAY), last = offers.filter(o => o.to < TODAY).at(-1);
   fill("dollar-fig", rate(DOLLAR.pesos), node("small", "for a dollar"));
-  $("dollar-note").textContent = `${less ? `${name} publishes a better rate than usual: it takes ${part(takes)} today, normally ${part(usual)}.` : `${name} publishes its usual rate today. An offer that it only sends by e-mail isn't in it.`} The best day in half a year was ${when(best[0], { day: "numeric", month: "long" })}, with ${rate(best[1])}.`;
+  $("dollar-note").textContent = `${now ? `${name} buys and sells at one price ${now.from > TODAY ? `from ${weekday(now.from)} ` : ""}until ${weekday(now.to)}. It normally takes ${part(usual)}.` : less ? `${name} publishes a better rate than usual: it takes ${part(takes)} today, normally ${part(usual)}.` : `${name} publishes its usual rate today.`}${last ? ` Its last offer ended on ${weekday(last.to)}.` : ""} The best day in half a year was ${when(best[0], { day: "numeric", month: "long" })}, with ${rate(best[1])}.`;
   const W = el.clientWidth, PW = W - R, T = 22, H = 96, x = i => i / (n - 1) * PW, y = v => T + H * (top - v) / (top - low);
   let out = "", labelled = -99;
   for (let v = low; v <= top; v++) out += `<line x1="0" x2="${PW}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${PW + 6}" y="${y(v) + 4}">${v}</text>`;
   days.forEach(([d], i) => { if (d.endsWith("-01") && x(i) - labelled > 34 && x(i) < PW - 20) { labelled = x(i); out += `<text x="${x(i)}" y="${T + H + 18}">${when(d, { month: "short" }).slice(0, 3)}</text>`; } });
   out += `<path d="${days.map((d, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(d[1]).toFixed(1)}`).join("")}" fill="none" stroke="var(--house)" stroke-width="2" stroke-linejoin="round"/><line class="at" visibility="hidden" y1="${T}" y2="${T + H}" stroke="var(--ink)" stroke-opacity=".5"/>`;
-  days.forEach((d, i) => { if (d[2] < .75 * usual) out += `<circle cx="${x(i)}" cy="${y(d[1])}" r="5" fill="var(--people)" stroke="var(--card)" stroke-width="2"/>`; });
+  days.forEach((d, i) => { if (good(d)) out += `<circle cx="${x(i)}" cy="${y(d[1])}" r="5" fill="var(--people)" stroke="var(--card)" stroke-width="2"/>`; });
   el.innerHTML = svg(W, T + H + 24, `Pesos for a dollar, by day`, out);
   const mark = el.querySelector(".at"), date = i => when(days[i][0], { day: "numeric", month: "short" });
   scrub(el, n, PW, {
     label: "Pesos for a dollar, by day", text: i => `${date(i)}, ${rate(days[i][1])}`,
-    show: i => { mark.setAttribute("visibility", "visible"); mark.setAttribute("x1", x(i)); mark.setAttribute("x2", x(i)); bubble(el, x(i), rate(days[i][1]), `${date(i)}${days[i][2] < .75 * usual ? `, took ${part(days[i][2])}` : ""}`); },
+    show: i => { mark.setAttribute("visibility", "visible"); mark.setAttribute("x1", x(i)); mark.setAttribute("x2", x(i)); bubble(el, x(i), rate(days[i][1]), `${date(i)}${offered(days[i][0]) ? ", one price" : good(days[i]) ? `, took ${part(days[i][2])}` : ""}`); },
     hide: () => { mark.setAttribute("visibility", "hidden"); bubble(el); },
   });
-  legend("dollar-legend", days.some(d => d[2] < .75 * usual) ? [["people", `${name} took less than usual`]] : []);
+  legend("dollar-legend", days.some(good) ? [["people", `${name} took less than usual`]] : []);
 }
 
 // What a company pays from its own account. It is never a part of what is above.
