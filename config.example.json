@@ -16,6 +16,7 @@
     "name": "Studio", "bills": ["UTE Flat", "ANTEL Flat"],
     "expected": [{"name": "Yearly fee of the trade register", "due": "2027-06-10", "pesos": 4300}]
   },
+  "dollar": {"name": "BROU", "house": "brou"},
   "forecast": {
     "income": [{"name": "Salary", "day": 20, "pesos": 96000, "months": {"2027-06": 144000}}],
     "transfers": [{"name": "To the savings account", "day": 22, "pesos": 9000}],

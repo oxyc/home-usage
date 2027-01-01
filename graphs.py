@@ -211,7 +211,8 @@ def main():
         "dates": config.get("dates", []),
         "weather": read("weather.json", {}),
         "money": money.summary(spent, receipts, today),
-        "dollar": dollar,
+        # The front page only needs the rate of today
+        "dollar": dollar and {key: value for key, value in dollar.items() if key != "days"},
         "water": water(db, config["ose"]["home"]) if has_water else None,
         "homes": {
             place: {

@@ -524,7 +524,9 @@ function drawTop() {
   // The bills of UTE and OSE are in there. The others belong to no home.
   const bills = [...soon(), ...DATA.money.company].filter(c => c.kind === "bill" && !/^(UTE|OSE) /.test(c.what)).map(c => ({ c, wait: (Date.parse(c.day) - Date.parse(TODAY)) / DAY })).filter(b => b.wait <= 14)
     .map(({ c, wait }) => ({ icon: "bill", home: state.view, title: `${c.what} bill of ${peso(c.pesos)} due ${weekday(c.day)}`, text: inDays(wait) }));
-  const mine = i => i.home === state.view, items = [...NAMES.flatMap(n => worthALook(HOME[n])), ...bills].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
+  const { takes, usual, from, pesos } = DATA.dollar ?? {}, part = v => `${num(v * 100, 1)}%`;
+  const exchange = takes < .75 * usual ? [{ icon: "bill", home: state.view, title: `${from} has a better rate today`, text: `It takes ${part(takes)} instead of ${part(usual)}. About $\u00a0${pesos.toFixed(2)} for a dollar.`, url: "money.html#dollar-card" }] : [];
+  const mine = i => i.home === state.view, items = [...NAMES.flatMap(n => worthALook(HOME[n])), ...bills, ...exchange].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
   const dates = datesDue().map(d => {
     const li = node("li", null, "date"), a = node(d.url ? "a" : "div", null, "row", d.url ? { href: d.url } : {}), text = node("span"), done = node("button", "Done", "done", { type: "button", "aria-label": `Done: ${d.name}` });
     text.append(node("b", `${d.name}, by ${weekday(d.due)}`), node("span", [inDays(d.wait), d.note].filter(Boolean).join(" "), "soft"));
@@ -541,7 +543,7 @@ function drawTop() {
     if (!mine(i)) text.append(node("span", `In ${i.home}`, "where"));
     text.append(node("b", i.title), node("span", i.text, "soft"));
     b.append(icon(i.icon, `badge${i.warn ? " warn" : ""}`), text, chevron());
-    b.onclick = () => i.to ? goHome(i.home, i.to) : location.assign("money.html");
+    b.onclick = () => i.to ? goHome(i.home, i.to) : location.assign(i.url ?? "money.html");
     li.append(b);
     return li;
   }));
