@@ -208,7 +208,7 @@ def read_company(name, bills, accounts, is_paid, today):
     return {
         "name": name, "until": until, "costs": costs, "months": months, "normal": median(full) if len(full) >= ENOUGH else None,
         "kinds": sorted(({"what": what, "pesos": median(cost["pesos"] for cost in mine[-6:]), "n": len(mine), "last": mine[-1]["day"]}
-                         for what, mine in found.items()), key=lambda kind: -kind["pesos"]),
+                         for what, mine in found.items() if mine[-1]["day"] > shift(until, -365)), key=lambda kind: -kind["pesos"]),
         "exchanges": account.get("exchanges", []), "coming": unpaid(bills, is_paid, today),
     }
 
