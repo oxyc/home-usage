@@ -10,7 +10,7 @@ It has one page per home, with a switch between them, and opens on the one you u
 
 - What is worth a look: a bill that is due, a next bill that is much higher, an empty home that uses more than before,
   strong wind, or a date of your own, such as a tax with a discount
-- The weather and the sea, now and for three days, with gusts and UV
+- The weather and the sea now, the next 24 hours hour by hour, and three days with gusts and UV
 - A week, a month, a year or everything: usage, cost, and how it compares with the one before
 - Every hour of every day, which makes it easy to spot something that runs all day
 - What runs for hours (a pool pump, a fridge) and what comes and goes (cooking, washing), or *valle*, *llano* and *punta*
