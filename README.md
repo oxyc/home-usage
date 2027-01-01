@@ -23,6 +23,8 @@ It has one page per home, with a switch between them, and opens on the one you u
 - Your past UTE bills and the next one so far
 - Internet use per day, how much of your monthly limit is gone, and how many days until it starts over
 
+Money is in pesos, or in US dollars at today's rate if you pick **US$** next to the periods. The page remembers it.
+
 ## Set up
 
 You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac and [uv](https://docs.astral.sh/uv/).

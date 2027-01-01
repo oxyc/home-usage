@@ -161,6 +161,7 @@ def main():
     usage = {place: read_hours(db, place) for place in config["homes"].values() if place in saved}
     lived = insights.lived_in(usage)
     weather, groceries, money = DATA / "weather.json", DATA / "groceries.json", DATA / "money.json"
+    dollar = DATA / "dollar.json"
     data = {
         "made": datetime.now().strftime("%-d %b %Y, %H:%M"),
         "links": [picture(link) for link in config["links"]],
@@ -168,6 +169,7 @@ def main():
         "weather": json.loads(weather.read_text()) if weather.exists() else {},
         "groceries": json.loads(groceries.read_text()) if groceries.exists() else [],
         "money": json.loads(money.read_text()) if money.exists() else {},
+        "dollar": json.loads(dollar.read_text()) if dollar.exists() else None,
         "homes": {
             place: {
                 **home(db, place, usage[place], lived[place], before.get(place)),
