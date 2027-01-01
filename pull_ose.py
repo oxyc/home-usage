@@ -17,7 +17,6 @@ from pathlib import Path
 import re
 import sqlite3
 import sys
-from urllib.error import HTTPError
 from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, build_opener, urlopen
 from zoneinfo import ZoneInfo
@@ -28,6 +27,8 @@ DATA = Path(os.environ.get("HOME_USAGE_DATA", Path(__file__).parent))
 LOGIN = Path("/etc/home-usage/ose-login")
 CUTS = "https://www.ose.com.uy/interrupciones"
 ACCOUNT = "https://facturas.ose.com.uy/SGCv10WebClient"
+# The front page is the only one that says so when a login is wrong
+FRONT, MENU = "MenuServiciosAlCliente.faces", "MenuFacturasYPagos.faces"
 
 SCHEMA = """
 -- From one reading of the meter to the next, about a month. real is 0 if OSE estimated it.
@@ -122,33 +123,53 @@ def bills(page):
     return sorted((day(issued), day(due), number(pesos), state == "Paga") for pesos, state, issued, due in rows)
 
 
-def account(username, password):
-    """Sign in, and return the months and the bills."""
+def sign_in(username, password):
+    """Sign in, and return read(path) and press(path, button), which give a page and what a button on it answers."""
     browser = build_opener(HTTPCookieProcessor(CookieJar()))
 
     def read(path, form=None):
-        with browser.open(f"{ACCOUNT}/{path}.faces", form and urlencode(form, encoding="iso-8859-1").encode(), 60) as answer:
+        with browser.open(f"{ACCOUNT}/{path}", form and urlencode(form, encoding="iso-8859-1").encode(), 60) as answer:
             return answer.read().decode("iso-8859-1")
 
-    start = read("MenuServiciosAlCliente")
-    read("MenuServiciosAlCliente", {
-        "formLogin": "formLogin", "formLogin:id_usuario": username, "formLogin:id_clave": password,
-        "formLogin:entrar.x": 1, "formLogin:entrar.y": 1,
-        "javax.faces.ViewState": re.search(r'name="javax.faces.ViewState"[^>]*value="([^"]*)"', start)[1],
-    })
-    # OSE answers a wrong password with its normal page, but then it doesn't open this one
-    try:
-        months = water(read("HistoricoDeConsumo"))
-    except HTTPError:
-        months = []
+    def press(path, button, **fields):
+        page = read(path)
+        found = re.search(rf'name="([^":]+):{button}"', page)
+        if not found:
+            raise SystemExit(f"OSE's page {path} has no button {button} any more.")
+        form = found[1]
+        fields |= {button: "", f"{button}.x": 1, f"{button}.y": 1}  # Pictures need x and y, other buttons the name
+        state = re.search(r'name="javax.faces.ViewState"[^>]*value="([^"]*)"', page)[1]
+        return read(path, {form: form, "javax.faces.ViewState": state, **{f"{form}:{key}": value for key, value in fields.items()}})
+
+    page = press(FRONT, "entrar", id_usuario=username, id_clave=password)
+    if any("InvalidUserData" in popup for popup in popups(page)):
+        raise SystemExit("OSE says that the user name or the password is wrong.")
+    if "formLogin:id_clave" in page:
+        raise SystemExit("OSE didn't let us in, and doesn't say why.")
+    return read, press
+
+
+def popups(page):
+    """Return the names of the messages that a page opens with. The page always has them all, but hidden."""
+    return re.findall(r">\s*Richfaces\.showModalPanel\('([^']+)'", page)
+
+
+def account(read, press):
+    """Return the months and the bills."""
+    # OSE has nothing to show until an account is picked. With only one, this button picks it.
+    link = re.search(r"MisCuentas\?cuenta=[^\"'<>\s]+", press(MENU, "miscuentas_"))
+    if link:
+        read(html.unescape(link[0]))
+    page = press(MENU, "menuConsumos")
+    months = water(page)
     if not months:
-        raise SystemExit("OSE doesn't accept the login, or has changed its site.")
-    return months, bills(read("FacturasNoPagas"))
+        raise SystemExit(f"OSE let us in, but showed no water use. Messages on the page: {popups(page) or 'none'}.")
+    return months, bills(press(MENU, "menuDuplicado"))
 
 
 def pull_account(db, home):
     """Save the use and the bills. What OSE shows replaces what was saved for the same time, because it can correct it."""
-    months, sent = account(*LOGIN.read_text().splitlines())
+    months, sent = account(*sign_in(*LOGIN.read_text().splitlines()))
     with db:
         db.execute("DELETE FROM water WHERE place = ? AND until > ?", (home, months[0][0]))
         db.executemany("INSERT INTO water VALUES (?, ?, ?, ?, ?)", [(home, *month) for month in months])
@@ -162,10 +183,12 @@ def ask_login():
     """Ask for the login, try it, and save it on the server if OSE accepts it."""
     username = input("OSE user name: ").strip()
     password = getpass("OSE password (nothing shows while you type): ")
-    months, _ = account(username, password)
+    site = sign_in(username, password)
     LOGIN.write_text(f"{username}\n{password}\n")
     LOGIN.chmod(0o640)
-    print(f"OSE accepts it, and has {len(months)} months of water. Saved.")
+    print("OSE accepts it. Saved.")
+    months, sent = account(*site)
+    print(f"It has {len(months)} months of water and {len(sent)} bills.")
 
 
 def main():
@@ -185,4 +208,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except OSError as error:
+        raise SystemExit(f"Stopped: {error}")
