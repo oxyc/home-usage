@@ -543,7 +543,7 @@ def elsewhere(basket):
             pairs.append({"shops": pair, "pesos": sum(cost(item, pair) for item in items), "others": len(others)})
     cheapest = [(item, min(item["shops"], key=item["shops"].get)) for item in items]
     return {
-        "where": basket["where"], "day": basket["day"], "since": basket["since"],
+        "where": basket["where"], "since": basket["since"], "priced": basket["priced_since"],
         "paid": paid(items), "unknown": max(0, basket["pesos"] - paid(items)),
         "shops": sorted(shops, key=lambda shop: shop["pesos"] / shop["paid"]),
         "pair": min(pairs, key=lambda pair: pair["pesos"], default=None),

@@ -541,7 +541,7 @@ function drawThere() {
   const there = DATA.elsewhere;
   $("there-card").hidden = !there;
   if (!there) return;
-  const { where, day, since, paid, unknown, shops, pair, items } = there, percent = (now, before) => { const p = Math.round((now / before - 1) * 100); return `${p < 0 ? "−" : p ? "+" : ""}${Math.abs(p)}%`; };
+  const { where, since, priced, paid, unknown, shops, pair, items } = there, percent = (now, before) => { const p = Math.round((now / before - 1) * 100); return `${p < 0 ? "−" : p ? "+" : ""}${Math.abs(p)}%`; };
   const against = (now, before) => `${percent(now, before)}, ${peso(Math.abs(now - before))} ${now > before ? "more" : "less"}`;
   $("there-title").textContent = `Groceries in ${where}`;
   $("there-fig").hidden = !pair;
@@ -554,7 +554,7 @@ function drawThere() {
     if (items.length > n) { const more = node("button", `Show all ${items.length}`, "more", { type: "button" }); more.onclick = () => show(Infinity); $("there-items").append(more); }
   };
   show(12);
-  $("there-small").textContent = `A month, next to what you paid. Prices of ${dayName(day)}.${unknown ? ` ${peso(unknown)} a month of the receipts has no price there, so it isn't in this.` : ""}`;
+  $("there-small").textContent = `A month, next to what you paid. Each price is the usual one since ${dayName(priced)}.${unknown ? ` ${peso(unknown)} a month of the receipts has no price there, so it isn't in this.` : ""}`;
 }
 
 function drawTables() {

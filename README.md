@@ -115,11 +115,12 @@ them. Each line has a group, a product and its pesos. The group can be any words
 ```
 
 If you are about to move, `elsewhere.json` has what the same groceries cost there. All pesos are a month: first of every
-receipt since `since`, then for each product what you paid and what it costs in each shop that sells it. Leave out what has
-no price there. Optional:
+receipt since `since`, then for each product what you paid and what it costs in each shop that sells it. Use usual prices,
+because a shop can have everything cheaper for a day. `priced_since` is their first day. Leave out what has no price there.
+Optional:
 
 ```json
-{"where": "Beach town", "day": "2026-12-31", "since": "2026-09-09", "pesos": 12000,
+{"where": "Beach town", "since": "2026-09-09", "priced_since": "2026-12-01", "pesos": 12000,
  "items": [{"name": "Milk", "times": 9, "pesos": 800, "shops": {"Corner shop": 860, "Big shop": 720}}]}
 ```
 
