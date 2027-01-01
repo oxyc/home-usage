@@ -360,9 +360,12 @@ function drawScene() {
     : !r ? `${peso(m.pesos)} spent ${inMonth(m)}.` : m.whole ? `${long(m)} cost ${r > 1.1 ? "more than" : r < .9 ? "less than" : "about as much as"} a normal month.`
     : `${long(m)} started ${r > 1.1 ? "dearer than" : r < .9 ? "cheaper than" : "like"} a normal month.`;
   if (forecast) {
-    const { low } = forecast, paid = nextIncome();
+    const { low } = forecast, pay = forecast.points.find(p => p[0] >= TODAY && p[2].some(i => i[1] > 0));
+    const [name, pesos] = pay?.[2].find(i => i[1] > 0) ?? [], wait = pay && (Date.parse(pay[0]) - Date.parse(TODAY)) / DAY;
     fill(words, node("h1", low[1] < 0 ? `The cash runs out on ${date(low[0])}.` : `${peso(low[1])} free to spend.`),
-      node("p", low[1] < 0 ? `It gets to ${peso(low[1])} with what is known already.` : `After bills, instalments and groceries. The cash is lowest on ${date(low[0])}${paid ? `, before ${paid[0].toLowerCase()} on ${date(paid[1])}` : ""}.`),
+      node("p", low[1] < 0 ? `It gets to ${peso(low[1])} with what is known already.` : `After bills, instalments and groceries. The cash is lowest on ${date(low[0])}.`),
+      // What comes in next, and when: most of all the salary
+      pay ? node("p", `${name} comes ${wait === 0 ? "today" : wait === 1 ? "tomorrow" : `on ${when(pay[0], { weekday: "long" })} ${date(pay[0])}, in ${wait} days`}: ${peso(pesos)}.`) : "",
       late ? node("p", month) : "");
   } else fill(words, node("h1", month), r && !late ? node("p", `${peso(m.pesos)} from ${span(m.first, m.last, false)}, ${thanNormal(m)}.`) : "");
   $("scene").replaceChildren(sky(), $("inner"));
