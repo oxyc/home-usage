@@ -404,6 +404,23 @@ def read_coming(lines, is_paid, costs, dates, plans, payments, until, today):
     return sorted(coming, key=lambda item: item["day"])
 
 
+def in_dollars(plan, exchanges):
+    """Return the plan of the forecast with its income in euros as dollars: at the rate of the newest exchange, less the
+    fees on the way. Without an exchange nothing says what the euros become, so that income is left out."""
+    newest = max(exchanges, key=lambda one: one["day"], default=None)
+    if not plan or not any("eur" in cost for cost in plan.get("income", [])):
+        return plan
+    income = []
+    for cost in plan["income"]:
+        if "eur" not in cost:
+            income.append(cost)
+        elif newest:
+            usd = lambda eur: round(eur * newest["usd"] / newest["eur"] - cost.get("fees_usd", 0), 2)
+            mine = {key: value for key, value in cost.items() if key not in ("eur", "fees_usd", "months")}
+            income.append(mine | {"usd": usd(cost["eur"])} | ({"months": {month: usd(eur) for month, eur in cost["months"].items()}} if "months" in cost else {}))
+    return plan | {"income": income}
+
+
 def build(money, electricity, water, accounts, config, rate, today, receipts=()):
     """Return what the money page shows. water is (home, due day, pesos, paid)."""
     spends = money.get("spends", [])
@@ -429,7 +446,8 @@ def build(money, electricity, water, accounts, config, rate, today, receipts=())
     def is_paid(bill):
         return (bill["what"], bill["day"]) in paid
 
-    forecast = read_forecast(own, usual_bills(own, until, read), own_months, plans, costs, dates, accounts, paid, left_on, config.get("forecast"), rate, until, today)
+    plan = in_dollars(config.get("forecast"), money.get("exchanges", []))
+    forecast = read_forecast(own, usual_bills(own, until, read), own_months, plans, costs, dates, accounts, paid, left_on, plan, rate, until, today)
     coming = read_coming(lines, is_paid, costs, dates, plans, left, until, today)
     if forecast:
         # The forecast has more: what normally comes, and the card on the day it is paid. What it takes as paid stays until

@@ -75,7 +75,8 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      Offers that it only sends by e-mail aren't in there, but can be in `money.json`. Optional.
    - `forecast`: for the cash of the next 12 months, which starts from the balance in `accounts.json`. `income` and
      `transfers` come back every month, each with a `name`, a `day`, and `pesos` or `usd`. `months` has the months with
-     another amount. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
+     another amount. Income can be in `eur` instead, `months` too: it becomes dollars at the rate of the newest of the
+     `exchanges` in `money.json`, less `fees_usd` for the way there. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
      without, such as groceries: they count with their usual amount. `bills` are bills that will change: the `name` on
      the page, the new `pesos` and the `first` month it is due. That counts until a bill of that month or later comes.
      `card` are instalments that aren't on a statement yet: `pesos` a month, `of` how many, and the `first` month.
@@ -149,6 +150,8 @@ file only the company's bills are known, and there is no forecast:
   before, or when nothing new has come for three days. Optional.
 - `offers`, next to `until`, has the days on which the place where you change dollars buys and sells them at one price:
   `[{"from": "2026-12-21", "to": "2026-12-22"}]`. Optional.
+- `exchanges`, next to `until`, has the euros that were changed to dollars, and what they became:
+  `[{"day": "2026-12-23", "eur": 10000, "usd": 10670}]`. Income in euros in the forecast needs it. Optional.
 - Bills of UTE and OSE come from `usage.db`. Ones called `UTE <home>` or `OSE <home>` here are the same bills, and count
   once.
 
