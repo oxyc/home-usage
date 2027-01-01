@@ -370,11 +370,11 @@ function drawFixed() {
 }
 
 function drawPlans() {
-  const { pesos, known, ahead } = instalments, next = k => { const d = new Date(until.slice(0, 7) + "-01T00:00Z"); d.setUTCMonth(d.getUTCMonth() + k); return d.toISOString().slice(0, 7); };
+  const { pesos, known, ahead, newer } = instalments, next = k => { const d = new Date(until.slice(0, 7) + "-01T00:00Z"); d.setUTCMonth(d.getUTCMonth() + k); return d.toISOString().slice(0, 7); };
   $("plans-card").hidden = !ahead.length;
   if (!ahead.length) return;
   $("plans-fig").textContent = peso(sum(ahead));
-  $("plans-note").textContent = `As of the statement of ${when(until, { day: "numeric", month: "long" })}${known ? `. The last one is in ${monthName(next(ahead.length))}` : ", and at least that: some don't say when they end"}. Newer instalment purchases aren't in it.`;
+  $("plans-note").textContent = `As of the statement of ${when(until, { day: "numeric", month: "long" })}${known ? `. The last one is in ${monthName(next(ahead.length))}` : ", and at least that: some don't say when they end"}. ${newer ? `${capital(count(newer, "newer plan"))} ${newer > 1 ? "are" : "is"} in it too, but nothing else bought since.` : "Newer instalment purchases aren't in it."}`;
   // The newest statement first, to see how fast it goes down
   columns($("ahead"), [[pesos, "quiet"], ...ahead.map(v => [v, "house"])].slice(0, 13).map(([v, name], k) => ({ parts: [[name, cash(v)]], label: when(next(k) + "-01", { month: "short" }).slice(0, 3), head: peso(v), text: `${k ? "On" : "Paid on"} the statement of ${monthName(next(k))}` })), 96, `Instalments on each statement, in ${unit()}`);
   fill("plans", ...plansNow.filter(l => left(l) !== 0).map(l => line(l.what, l.part ? `${l.part[0]} of ${l.part[1]} paid, until ${when(next(left(l)) + "-01", { month: "short" })}` : "", peso(l.pesos))));

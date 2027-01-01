@@ -20,6 +20,7 @@
     "income": [{"name": "Salary", "day": 20, "pesos": 96000, "months": {"2027-06": 144000}}],
     "transfers": [{"name": "To the savings account", "day": 22, "pesos": 9000}],
     "card": [{"name": "Desk", "pesos": 1400, "of": 3, "first": "2027-01"}],
+    "bills": [{"name": "UTE Beach house", "pesos": 3900, "first": "2027-02"}],
     "card_day": 25, "groups": ["groceries"]
   },
   "links": [
