@@ -16,6 +16,7 @@ ExecStart=-/usr/bin/python3 /opt/home-usage/pull_ose.py
 ExecStart=/usr/bin/python3 /opt/home-usage/pull_weather.py
 ExecStart=/usr/bin/python3 /opt/home-usage/graphs.py
 ExecStart=+/usr/bin/install -m 0644 /var/lib/home-usage/usage.html /srv/www/index.html
+ExecStart=+/usr/bin/install -m 0644 /var/lib/home-usage/money.html /srv/www/money.html
 NoNewPrivileges=yes
 PrivateTmp=yes
 ProtectSystem=strict

@@ -17,6 +17,7 @@ ExecStart=/opt/venv/bin/python /opt/home-usage/pull_ute.py
 ExecStopPost=/usr/bin/python3 /opt/home-usage/graphs.py
 ExecStopPost=+/usr/bin/install -m 0644 /opt/home-usage/icon.png /srv/www/icon.png
 ExecStopPost=+/usr/bin/install -m 0644 /var/lib/home-usage/usage.html /srv/www/index.html
+ExecStopPost=+/usr/bin/install -m 0644 /var/lib/home-usage/money.html /srv/www/money.html
 # The first run can read years of history
 TimeoutStartSec=2h
 NoNewPrivileges=yes

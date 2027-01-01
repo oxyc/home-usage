@@ -5,7 +5,12 @@
   "ose": {"home": "Beach house", "department": "ROCHA", "town": "PUNTA DEL DIABLO"},
   "weather": {"Beach house": [-34.6, -54.1]},
   "dates": [
-    {"name": "Car tax for the whole year", "due": "2027-01-20", "note": "20% off if you pay it all at once.", "url": "https://www.sucive.gub.uy"}
+    {"name": "Car tax for the whole year", "due": "2027-01-20", "pesos": 14800, "note": "20% off if you pay it all at once.", "url": "https://www.sucive.gub.uy"}
+  ],
+  "fixed": [
+    {"name": "Music lessons", "pesos": 3200, "day": 5},
+    {"name": "Football club", "usd": 45, "day": 10, "until": "2027-11"},
+    {"name": "Gardener", "pesos": 2500}
   ],
   "links": [
     {"name": "Home Assistant", "icon": "home", "url": "https://ha.example.com", "note": "Lights and sensors"},

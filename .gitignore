@@ -2,6 +2,7 @@
 config.json
 usage.db*
 usage.html
+money.html
 weather.json
 groceries.json
 money.json

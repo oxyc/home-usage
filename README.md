@@ -11,8 +11,7 @@ It has one page per home, with a switch between them, and opens on the one you u
 - What is worth a look: a bill that is due, a next bill that is much higher, an empty home that uses more than before,
   strong wind, or a date of your own, such as a tax with a discount
 - The weather and the sea now, and the next seven days with gusts and UV. Tap a day for its hours.
-- What groceries cost, by month and by kind of product, if you have your receipts somewhere
-- What you spend by card and on bills, by month and by group, if something writes it down for you
+- What you spent, and what is to pay soon, in a few lines that open the page about money
 - A week, a month, a year or everything: usage, cost, and how it compares with the one before
 - Every hour of every day, which makes it easy to spot something that runs all day
 - What runs for hours (a pool pump, a fridge) and what comes and goes (cooking, washing), or *valle*, *llano* and *punta*
@@ -24,7 +23,17 @@ It has one page per home, with a switch between them, and opens on the one you u
 - Water by month, whether the bill is paid, and OSE's water cuts in your town, also the planned ones
 - Internet use per day, how much of your monthly limit is gone, and how many days until it starts over
 
-Money is in pesos, or in US dollars at today's rate if you pick **US$** next to the periods. The page remembers it.
+The page about money is for everything that you pay, in both homes together. It shows:
+
+- What is known to be paid in the next 30 days
+- Each month against a normal one: what comes by itself, what is bought day to day, and single big purchases
+- Where it went, by group, by shop and down to every purchase, and how far each group is from normal
+- What is fixed every month, and what is left of your instalments, until the last one
+- What was on your grocery receipts
+
+![The page about money with invented data](example-money.png)
+
+Money is in pesos, or in US dollars at today's rate if you pick **USD**. Both pages remember it.
 
 ## Set up
 
@@ -49,7 +58,12 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      [water cuts](https://www.ose.com.uy/interrupciones/imprevistos). Leave it out if you don't want the water.
    - `weather`: latitude and longitude of each home. They go to [Open-Meteo](https://open-meteo.com/), so round them to
      one decimal. Leave it out if you don't want the weather.
-   - `dates`: shown from 30 days before `due` until you tap Done. Done is remembered per phone or computer.
+   - `dates`: shown from 30 days before `due` until you tap Done. Done is remembered per phone or computer. `pesos` is
+     optional, and counts in what is to pay soon.
+   - `fixed`: what you pay every month without a bill or a card, such as a school or a club. Each has a `name`, and
+     `pesos` or `usd` for a month. With a `day` of the month it is also in what is to pay soon. `until` is its last month,
+     such as `"2027-11"`. These are your own numbers, so they never count as money that was spent. Leave out what is on
+     the card or in `money.json`, or it counts twice.
    - `links`: the apps at the top. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
      `basket`, `wifi`, `bolt` or `globe`, or the path of a picture, such as `icons/films.png`. Git ignores `icons/`.
 3. Save your UTE login in the keychain. The user name is your cédula, or the RUT for a company, without dots or
@@ -65,7 +79,7 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
 uv run pull_ute.py       # the first time takes several minutes, later ones seconds
 python3 pull_ose.py      # the newest water cuts
 python3 pull_weather.py  # the page hides weather that is more than six hours old
-python3 graphs.py        # builds usage.html
+python3 graphs.py        # builds usage.html and money.html
 ```
 
 Internet use has no script yet. Add the days yourself, for example from your router's monthly report:
@@ -75,7 +89,7 @@ sqlite3 usage.db "CREATE TABLE IF NOT EXISTS internet (day TEXT PRIMARY KEY, dow
 sqlite3 usage.db "INSERT OR REPLACE INTO internet VALUES ('2026-12-31', 12.5, 1.2)"
 ```
 
-Groceries come from `groceries.json`, a list of receipts with the oldest first. Without the file the page doesn't show
+Groceries come from `groceries.json`, a list of receipts with the oldest first. Without the file the pages don't show
 them. Each line has a group, a product and its pesos. The group can be any word, `fees` for delivery, or `null`:
 
 ```json
@@ -83,12 +97,22 @@ them. Each line has a group, a product and its pesos. The group can be any word,
 ```
 
 Spending comes from `money.json`: card purchases and bills, oldest first, each in pesos with a group of your own, or
-`null`. `checked` is true once a card statement has the purchase; the page counts the others as not on a statement yet.
-`until` is the closing day of the newest statement. Without the file the page doesn't show spending:
+`null`. `until` is the closing day of the newest statement. Up to that day the pages take the card as complete, and after
+it they only say what is known so far. Without the file they don't show spending:
 
 ```json
-{"until": "2026-12-11", "spends": [{"day": "2026-12-10", "pesos": 120, "group": "snacks", "what": "Kiosk", "checked": true}]}
+{"until": "2026-12-11", "spends": [
+  {"day": "2026-12-10", "pesos": 120, "group": "snacks", "what": "Kiosk"},
+  {"day": "2026-12-10", "pesos": 820, "group": "online", "what": "Lamp shop", "usd": 20.4},
+  {"day": "2026-12-11", "pesos": 3240, "group": "home", "what": "Washing machine, instalments", "part": [9, 12]}
+]}
 ```
+
+- `bills` and `subscriptions` are the groups that come back every month. So does anything that ends in `, instalments`.
+- `part` is which instalment it is, and of how many. Without it the page can't tell what is left to pay.
+- `usd` is what a purchase cost in dollars. `part` and `usd` are optional.
+- Bills of UTE and OSE come from `usage.db`. Ones called `UTE <home>` or `OSE <home>` here are the same bills, and count
+  once.
 
 ## On a server and your phone
 
@@ -126,8 +150,11 @@ logins are.
 
 ## Good to know
 
-- `usage.db`, `usage.html` and `config.json` show when you're home, so Git ignores them. Don't put the page on a public
-  address.
+- `usage.db`, `usage.html`, `money.html` and `config.json` show when you're home and what you pay, so Git ignores them.
+  Don't put the pages on a public address.
+- A normal month is the middle one of all full months, so one big purchase doesn't change it. A month that isn't over on
+  the card is compared with the same days of the others. It takes three full months to tell what is normal.
+- A big purchase is one that costs more than a tenth of a normal month.
 - UTE publishes hours about a day late. How far back it goes depends on the meter, from months to more than four years.
   What you have saved stays in `usage.db`.
 - Prices are in `graphs.py`, from 2025 on. UTE changes them every January. Older usage is shown without a cost.

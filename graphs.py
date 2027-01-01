@@ -1,4 +1,5 @@
-"""Builds usage.html from usage.db and config.json. Run it with python3; it needs nothing else."""
+"""Builds usage.html and money.html from usage.db, config.json and the other files. Run it with python3; it needs nothing
+else."""
 
 import base64
 from datetime import datetime
@@ -15,6 +16,7 @@ DATA = Path(os.environ.get("HOME_USAGE_DATA", HERE))
 sys.path.insert(0, str(HERE.parent / "ha-ute-usage/custom_components/ute_usage"))
 from bands import band  # noqa: E402
 import insights  # noqa: E402
+import money  # noqa: E402
 
 VAT = 1.22
 # Pesos before VAT. "fixed" is per month and has no VAT. The charge for contracted power is left out:
@@ -170,6 +172,22 @@ def picture(link):
     return {**link, "icon": f"data:{kind};base64,{base64.b64encode(path.read_bytes()).decode()}"}
 
 
+def read(name, otherwise):
+    """Return what is in a file that can be missing."""
+    path = DATA / name
+    return json.loads(path.read_text()) if path.exists() else otherwise
+
+
+def write(template, name, data):
+    """Save a page as one file, with its data and what both pages need inside."""
+    page = (HERE / template).read_text()
+    for shared in ("shared.css", "shared.js"):
+        page = page.replace("/*SHARED*/", (HERE / shared).read_text().strip(), 1)
+    text = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
+    (DATA / name).write_text(page.replace("/*DATA*/null", text))
+    print(DATA / name)
+
+
 def main():
     config = json.loads((DATA / "config.json").read_text())
     db = sqlite3.connect(DATA / "usage.db")
@@ -177,18 +195,23 @@ def main():
     before = config.get("tariff_before", {})
     usage = {place: read_hours(db, place) for place in config["homes"].values() if place in saved}
     lived = insights.lived_in(usage)
-    weather, groceries, money = DATA / "weather.json", DATA / "groceries.json", DATA / "money.json"
-    dollar = DATA / "dollar.json"
+    dollar, receipts = read("dollar.json", None), read("groceries.json", [])
+    # pull_ose.py makes the tables of the water
+    has_water = "ose" in config and has_table(db, "water")
+    spent = money.build(
+        read("money.json", {}), db.execute("SELECT place, due, pesos FROM bills").fetchall(),
+        db.execute("SELECT place, due, pesos, paid FROM water_bills").fetchall() if has_water else [],
+        config, dollar and dollar["pesos"], datetime.now().date().isoformat(),
+    )
+    made = datetime.now().strftime("%-d %b %Y, %H:%M")
     data = {
-        "made": datetime.now().strftime("%-d %b %Y, %H:%M"),
+        "made": made,
         "links": [picture(link) for link in config["links"]],
         "dates": config.get("dates", []),
-        "weather": json.loads(weather.read_text()) if weather.exists() else {},
-        "groceries": json.loads(groceries.read_text()) if groceries.exists() else [],
-        "money": json.loads(money.read_text()) if money.exists() else {},
-        "dollar": json.loads(dollar.read_text()) if dollar.exists() else None,
-        # pull_ose.py makes the tables
-        "water": water(db, config["ose"]["home"]) if "ose" in config and has_table(db, "water") else None,
+        "weather": read("weather.json", {}),
+        "money": money.summary(spent, receipts),
+        "dollar": dollar,
+        "water": water(db, config["ose"]["home"]) if has_water else None,
         "homes": {
             place: {
                 **home(db, place, usage[place], lived[place], before.get(place)),
@@ -205,10 +228,9 @@ def main():
             },
         },
     }
-    page = (HERE / "page.html").read_text()
-    text = json.dumps(data, separators=(",", ":")).replace("<", "\\u003c")
-    (DATA / "usage.html").write_text(page.replace("/*DATA*/null", text))
-    print(DATA / "usage.html")
+    write("page.html", "usage.html", data)
+    links = [{"name": link["name"], "url": link["url"]} for link in config["links"] if "url" in link]
+    write("page-money.html", "money.html", {"made": made, "links": links, "money": spent, "receipts": receipts, "dollar": dollar})
 
 
 main()

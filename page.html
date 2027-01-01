@@ -11,61 +11,19 @@
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
 <style>
+  /*SHARED*/
   :root {
-    color-scheme: light dark;
-    --page: light-dark(#f1f1ed, #10141d);
-    --card: light-dark(#ffffff, #1a202c);
-    --well: light-dark(#e6e7e3, #242c3b);
-    --ink: light-dark(#1d2433, #eceef3);
-    --ink-2: light-dark(#596174, #a3abbc);
-    --grid: light-dark(#e8e9ec, #2b3342);
-    --raised: light-dark(#ffffff, #3b475e);
-    --track: light-dark(#e8e9ec, #2b3342);
-    --line: light-dark(rgba(29,36,51,.10), rgba(255,255,255,.09));
-    /* Amber is people, blue is the house on its own */
-    --people: light-dark(#cf8300, #cc8c1e);
-    --house: light-dark(#3f6fb5, #5f92dc);
-    --quiet: light-dark(#b9c3d3, #46536b);
     /* One hue, stronger is dearer */
     --valle: light-dark(#c99bc4, #7a4a78);
     --llano: light-dark(#9a5b96, #b277ae);
     --punta: light-dark(#5e2560, #ecc3e6);
     --simple: var(--quiet);
-    --alert: light-dark(#a8361f, #ff9a85);
-    --alert-bg: light-dark(#fbe9e4, #3a2422);
-    --shadow: light-dark(0 1px 2px rgba(29,36,51,.06), 0 0 0 transparent);
     --lamp: #ffc64d;
-    --round: ui-rounded, system-ui, -apple-system, "Segoe UI", sans-serif;
-    --top: env(safe-area-inset-top, 0px);
-    --bottom: env(safe-area-inset-bottom, 0px);
   }
-  [data-sky="day"] { --sky-1: #2f6694; --sky-2: #3b7199; --sky-3: #d9dfd9; --hill: #8fb0b9; --sea: #7fa9bd; --wall: #f3ede2; --wall-2: #ded5c6; --pane: #8096a8; --tree: #55796a; --star: 0; --orb: #fff3cf; }
-  [data-sky="dusk"] { --sky-1: #35416f; --sky-2: #665a90; --sky-3: #eeb08a; --hill: #6d5a83; --sea: #a9789a; --wall: #574e78; --wall-2: #463f66; --pane: #383257; --tree: #3b3a5c; --star: .5; --orb: #ffdca8; }
-  [data-sky="night"] { --sky-1: #0c1222; --sky-2: #17213c; --sky-3: #2a3860; --hill: #1c2745; --sea: #223054; --wall: #33405f; --wall-2: #293452; --pane: #1a2339; --tree: #1d2b3f; --star: 1; --orb: #e9edf8; }
-  * { box-sizing: border-box; }
-  html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-tap-highlight-color: transparent; }
-  h1, h2, h3, .fig { font-family: var(--round); }
-  h1 { font-size: 28px; line-height: 1.14; font-weight: 700; letter-spacing: -.015em; margin: 0; text-wrap: balance; }
-  h2 { font-size: 18px; line-height: 1.25; font-weight: 650; letter-spacing: -.005em; margin: 0; }
-  p { margin: 0; text-wrap: pretty; }
-  .soft { color: var(--ink-2); font-size: 14px; }
-  .small { color: var(--ink-2); font-size: 13px; }
-  a { color: inherit; }
-  button { font: inherit; color: inherit; }
-  :focus-visible { outline: 2px solid var(--house); outline-offset: 2px; }
-  [hidden] { display: none !important; }
 
-  /* The sky */
-  .veil { position: fixed; inset: 0 0 auto; height: var(--top); background: var(--sky-1); z-index: 5; }
-  .scene { position: relative; overflow: hidden; color: #fff; background: linear-gradient(var(--sky-1), var(--sky-2) 64%, var(--sky-3) 98%); padding: calc(var(--top) + 18px) 20px 0; }
-  .scene > * { position: relative; }
-  .scene .back { position: absolute; left: 0; width: 100%; pointer-events: none; }
-  .scene .stars { position: absolute; inset: 0; opacity: var(--star); pointer-events: none; }
-  .scene .stars i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; }
+  /* The homes under the sky */
   .orb { position: absolute; width: 30px; height: 30px; border-radius: 50%; background: var(--orb); opacity: .92; }
   .scene time { display: block; font-size: 14px; font-weight: 500; margin-bottom: 4px; }
-  .inner { max-width: 1120px; margin: 0 auto; }
   .town { display: flex; margin: 16px -4px 14px; }
   .town > * { flex: 1; min-width: 0; cursor: pointer; opacity: .5; transition: opacity .2s; }
   .town > .here { opacity: 1; }
@@ -74,45 +32,25 @@
   .building .pane { fill: var(--pane); } .building .tree { fill: var(--tree); }
   .building .lit { fill: var(--lamp); }
   .building .glow { fill: url(#glow); opacity: calc(var(--star) * .55); }
-  .scene p { margin-top: 5px; font-size: 14px; }
-
-  /* Page */
-  .shell { max-width: 1120px; margin: 0 auto; padding: 0 16px calc(var(--bottom) + 24px); display: grid; gap: 14px; }
-  .stack { display: grid; gap: 14px; min-width: 0; }
-  .stack > * { min-width: 0; }
-  .card { background: var(--card); border-radius: 20px; padding: 18px; box-shadow: var(--shadow); }
-  .card, #overview, footer { scroll-margin-top: calc(var(--top) + 12px); }
-  .card > .chart, .card > .legend { margin-top: 12px; }
-  footer { padding: 4px 4px 0; }
 
   .apps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; margin: 12px 0 0; }
   .apps a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; font-size: 12px; line-height: 1.2; text-align: center; padding: 4px 0; border-radius: 14px; }
   .apps .tile { width: 54px; height: 54px; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); transition: transform .15s; }
   .apps a:active .tile { transform: scale(.94); }
   .apps svg.tile { padding: 14px; color: #fff; background: linear-gradient(160deg, #42537f, #2b3860); }
-  .icon { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .later { text-align: center; margin: 8px 0 2px; }
 
-  .look { list-style: none; margin: 8px 0 -8px; padding: 0; }
-  .look li + li { border-top: 1px solid var(--line); }
-  .look .row { display: grid; grid-template-columns: 34px 1fr 10px; gap: 12px; align-items: center; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; cursor: pointer; text-decoration: none; }
   .look .date { display: flex; align-items: center; gap: 12px; }
   .look .done { flex: none; border: 0; background: var(--well); border-radius: 18px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer; }
-  .look .badge { width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: var(--well); color: var(--ink); }
   .look .badge.warn { background: var(--alert-bg); color: var(--alert); }
-  .look b { display: block; font-weight: 600; }
   .look .where { display: block; font-size: 12px; color: var(--ink-2); }
-  .chev { width: 8px; height: 14px; color: var(--ink-2); }
 
-  .fig { font-size: 26px; line-height: 1.15; font-weight: 700; letter-spacing: -.015em; }
-  .fig small { font-size: 15px; font-weight: 550; color: var(--ink-2); letter-spacing: 0; margin-left: 3px; }
-  .fig.hero { font-size: 48px; line-height: 1.05; }
-  .fig.hero small { font-size: 18px; }
+  .money { display: block; text-decoration: none; }
+  .money h2 { display: flex; justify-content: space-between; align-items: center; }
+  .money .fig { display: block; margin-top: 6px; }
+  .money .fig small { margin-left: 8px; }
+  .money p + p { border-top: 1px solid var(--line); margin-top: 10px; padding-top: 10px; }
 
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; color: var(--ink-2); }
-  .legend span { display: inline-flex; align-items: center; gap: 6px; }
-  .legend i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-  .legend i.dash { height: 0; width: 14px; border-radius: 0; border-top: 2px dashed var(--ink); background: none !important; }
   .legend i.mark { height: 2px; width: 12px; border-radius: 0; }
   .legend i.ramp { width: 64px; height: 8px; border-radius: 4px; }
 
@@ -134,33 +72,13 @@
   .legend svg { width: 13px; height: 13px; }
 
   /* Choices */
-  .seg { display: flex; border: 0; padding: 3px; margin: 0; border-radius: 12px; background: var(--well); min-width: 0; }
-  .seg label { flex: 1; position: relative; }
-  .seg input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; width: 100%; height: 100%; }
-  .seg span { display: block; text-align: center; padding: 10px 6px; border-radius: 9px; color: var(--ink-2); font-size: 14px; white-space: nowrap; }
-  .seg input:checked + span { background: var(--raised); color: var(--ink); font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,.14); }
-  .seg input:focus-visible + span { outline: 2px solid var(--house); }
   .homes span { padding: 9px 6px; line-height: 1.25; }
   .homes b { display: block; font: 650 16px/1.25 var(--round); color: var(--ink); }
   .homes small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
-  .back-row { position: sticky; top: var(--top); z-index: 3; background: var(--page); margin: 6px -16px -8px; padding: 10px 16px 2px; }
   #periods { display: flex; gap: 6px; }
-  #periods .seg { flex: 1; }
-  #periods .seg.cash { flex: none; width: 112px; }
-  .seg.cash span { padding-inline: 2px; font-size: 13px; letter-spacing: .03em; }
-  .pager { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
-  .pager b { font: 650 16px/1.2 var(--round); }
-  .pager button { height: 42px; border: 0; background: none; cursor: pointer; font-size: 24px; line-height: 1; border-radius: 12px; }
-  .pager button:disabled { opacity: .25; cursor: default; }
+  #periods .seg:not(.cash) { flex: 1; }
 
   /* Charts */
-  .chart { position: relative; touch-action: pan-y; user-select: none; -webkit-user-select: none; border-radius: 6px; }
-  .chart svg { display: block; width: 100%; overflow: visible; }
-  .chart text { fill: var(--ink-2); font-size: 11px; font-variant-numeric: tabular-nums; }
-  .chart text.strong { fill: var(--ink); font-weight: 600; font-size: 12px; }
-  .chart .sel { fill: var(--ink); fill-opacity: .12; }
-  .bubble { position: absolute; top: -8px; transform: translateY(-100%); background: var(--ink); color: var(--card); font-size: 13px; line-height: 1.3; border-radius: 10px; padding: 6px 10px; pointer-events: none; white-space: nowrap; z-index: 2; }
-  .bubble b { display: block; font-weight: 650; }
   .readout { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 76px; }
   .readout .figs { display: flex; gap: 14px; align-items: baseline; flex-wrap: wrap; }
   .go { flex: none; border: 0; background: var(--ink); color: var(--card); border-radius: 18px; padding: 8px 14px; font-weight: 600; font-size: 14px; cursor: pointer; }
@@ -182,7 +100,6 @@
   .visit { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 14px 0 10px; cursor: pointer; }
   .visit .top { display: flex; justify-content: space-between; font-weight: 600; }
   .visit .chart { margin-top: 10px; pointer-events: none; }
-  .more { width: 100%; border: 0; background: var(--page); border-radius: 12px; padding: 11px; font-weight: 600; font-size: 14px; cursor: pointer; margin-top: 6px; }
   .away { display: flex; justify-content: space-between; border-top: 1px solid var(--line); padding: 10px 0; }
 
   .meals { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--line); }
@@ -225,85 +142,28 @@
     #outside-days span svg { width: 9px; height: 9px; margin-right: 1px; }
   }
 
-  #groceries { margin: 14px 0 8px; }
-  .spent summary { display: grid; grid-template-columns: 1fr auto 8px; gap: 6px 10px; align-items: center; list-style: none; font-variant-numeric: tabular-nums; }
-  .spent summary::-webkit-details-marker { display: none; }
-  .spent summary small { color: var(--ink-2); font-weight: 400; font-size: 13px; margin-left: 6px; }
-  .spent summary i { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--house); }
-  .spent[open] .chev { transform: rotate(90deg); }
-  .spent p { display: flex; justify-content: space-between; gap: 12px; padding: 5px 18px 5px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
-  .spent p:last-child { padding-bottom: 14px; }
-  .spent p span:last-child { white-space: nowrap; }
-
   .rank { margin-top: 12px; }
   .rank div { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .rank .yours { font-weight: 650; }
   .chip { font-size: 12px; font-weight: 600; background: var(--ink); color: var(--card); border-radius: 8px; padding: 2px 7px; margin-left: 6px; }
 
-  details { border-top: 1px solid var(--line); }
-  summary { padding: 12px 0; cursor: pointer; font-weight: 500; }
-  .scroll { overflow-x: auto; margin: 0 -18px; padding: 0 18px 10px; }
-  table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
-  th, td { text-align: right; padding: 7px 0 7px 14px; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  th { font-weight: 500; color: var(--ink-2); }
-  th:first-child, td:first-child { text-align: left; padding-left: 0; }
   td.best { font-weight: 700; }
 
-  /* One day */
-  #shade { position: fixed; inset: 0; background: rgba(12,16,26,.42); z-index: 8; opacity: 0; pointer-events: none; transition: opacity .25s; }
-  #day { background: var(--card); }
-  #day .grab { display: block; width: 100%; border: 0; background: none; padding: 11px 0 9px; cursor: grab; touch-action: none; }
-  #day .grab::before { content: ""; display: block; width: 38px; height: 5px; border-radius: 3px; background: var(--quiet); margin: 0 auto; }
-  #day .head { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
-  #day .head button { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--page); cursor: pointer; font-size: 20px; line-height: 1; }
-  #day .head button:disabled { opacity: .35; cursor: default; }
-  #day .body { padding: 0 18px calc(var(--bottom) + 18px); }
-  #day .figs { display: flex; gap: 16px; align-items: baseline; margin-top: 14px; }
-  #day .rows { margin-top: 14px; }
-  #day .rows > * { display: flex; width: 100%; justify-content: space-between; align-items: center; gap: 10px; border: 0; border-top: 1px solid var(--line); background: none; padding: 11px 0; font-size: 14px; text-align: left; }
-  #day .rows span:last-child { color: var(--ink-2); }
-  #day .rows button { cursor: pointer; }
-  #day .legend { margin-top: 14px; }
-  #day .chart { margin-top: 22px; }
-  #day details { font-size: 14px; }
-
-  @media (max-width: 899px) {
-    #day { position: fixed; inset: auto 0 0; z-index: 9; max-height: min(90dvh, 760px); overflow-y: auto; overscroll-behavior: contain; border-radius: 24px 24px 0 0; transform: translateY(102%); visibility: hidden; transition: transform .3s cubic-bezier(.2,.8,.2,1), visibility 0s .3s; }
-    .open #day { transform: none; visibility: visible; transition: transform .3s cubic-bezier(.2,.8,.2,1); }
-    .open #shade { opacity: 1; pointer-events: auto; }
-    .open { overflow: hidden; }
-  }
   @media (min-width: 900px) {
-    h1 { font-size: 34px; }
-    .veil { display: none; }
-    .scene { padding: 48px 28px 0; }
     .scene .inner { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; min-height: 176px; }
     .scene .words { align-self: flex-start; max-width: 620px; }
     .town { flex: none; width: 380px; margin: 0 0 16px; }
-    .shell { max-width: 1176px; padding: 0 28px 64px; gap: 20px; align-items: start; grid-template-columns: minmax(0, 1fr) 380px; }
     .facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
     .wide { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 20px; }
     .homes-form { width: 380px; flex: none; }
-    #day-slot { align-self: stretch; }
-    .stack { gap: 20px; }
-    .card { padding: 22px; }
-    .scroll { margin: 0 -22px; padding: 0 22px 10px; }
     .apps { grid-template-columns: repeat(8, 88px); margin: 0 0 0 -15px; }
     .apps .tile { width: 58px; height: 58px; }
     .later { text-align: left; margin: 10px 0 0; }
-    .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: stretch; }
-    .duo > :only-child, .duo > :nth-last-child(2):has(+ [hidden]) { grid-column: 1 / -1; }
-    .back-row { top: 0; margin: 0 0 -12px; padding: 12px 0; display: flex; justify-content: space-between; align-items: center; }
-    .back-row .seg { width: 360px; }
-    .back-row .seg.cash { width: 112px; }
+    .back-row .seg:not(.cash) { width: 360px; }
     .pager { min-width: 270px; }
     .use-how .seg { max-width: 300px; }
-    #day { border-radius: 20px; box-shadow: var(--shadow); position: sticky; top: 16px; padding-top: 18px; max-height: calc(100dvh - 32px); overflow-y: auto; }
-    #day .grab, #shade { display: none; }
   }
-  @media (max-width: 899px) { .duo { display: grid; gap: 14px; } .duo > * { min-width: 0; } .homes-form { margin-top: 2px; } }
-  ::view-transition-group(root) { animation-duration: .18s; }
-  @media (prefers-reduced-motion: reduce) { *, ::view-transition-group(*) { transition: none !important; animation: none !important; } }
+  @media (max-width: 899px) { .homes-form { margin-top: 2px; } }
 </style>
 </head>
 <body>
@@ -329,6 +189,7 @@
           <p class="small" id="outside-note"></p>
         </div>
       </section>
+      <a class="card money" id="money-card" href="money.html"></a>
 
       <div class="stack" id="overview">
         <div class="back-row">
@@ -375,20 +236,6 @@
           <h2>A typical day</h2><p class="soft" id="typical-note"></p>
           <div class="legend" id="typical-legend"></div>
           <div class="chart" id="typical" style="margin-top:18px"></div>
-        </section>
-        <section class="card" id="groceries-card">
-          <h2>Groceries</h2>
-          <p class="fig" id="groceries-fig" style="margin-top:6px"></p>
-          <p class="soft" id="groceries-note"></p>
-          <div class="chart" id="groceries"></div>
-          <div id="groceries-groups"></div>
-        </section>
-        <section class="card" id="money-card">
-          <h2>Spending</h2>
-          <p class="fig" id="money-fig" style="margin-top:6px"></p>
-          <p class="soft" id="money-note"></p>
-          <div class="chart" id="money"></div>
-          <div id="money-groups"></div>
         </section>
       </div>
 
@@ -439,12 +286,12 @@
       </section>
       <footer class="small" id="foot"></footer>
     </main>
-    <div id="day-slot"></div>
+    <div id="sheet-slot"></div>
   </div>
 </div>
 <div id="shade"></div>
-<aside id="day" aria-labelledby="day-title" tabindex="-1">
-  <button type="button" class="grab" id="day-close" aria-label="Close"></button>
+<aside id="sheet" aria-labelledby="day-title" tabindex="-1">
+  <button type="button" class="grab" id="sheet-close" aria-label="Close"></button>
   <div class="body">
     <div class="head">
       <button type="button" id="day-before" aria-label="Day before">‹</button>
@@ -461,8 +308,9 @@
 </aside>
 <script>
 const DATA = /*DATA*/null;
-const DAY = 86400000, $ = id => document.getElementById(id);
-const dark = matchMedia("(prefers-color-scheme: dark)"), wideScreen = matchMedia("(min-width: 900px)"), still = matchMedia("(prefers-reduced-motion: reduce)");
+/*SHARED*/
+
+// ---------- Only this page ----------
 const HEAT = [["#eaeff7","#d2deef","#b4c9e7","#94b2dc","#7399cf","#5682c2","#3f6fb5","#315b9a","#244a80","#183865"],
   ["#222b3c","#2a3a56","#334b73","#3e5f93","#4b76b4","#5f92dc","#7fa9e6","#a1c0ef","#c4d8f7"]];
 const BAND = { v: "valle", l: "llano", p: "punta", s: "simple" };
@@ -471,39 +319,13 @@ const HOW = {
   price: [["valle", "Valle, cheap"], ["llano", "Llano, normal"], ["punta", "Punta, dear"], ["simple", "Simple tariff, one price"]],
 };
 const TARIFFS = ["Simple", "Doble", "Triple, punta 17–21", "Triple, punta 18–22", "Triple, punta 19–23"];
-const ICONS = {
-  home: "M3 11 12 4l9 7M6 9.5V20h12V9.5M10 20v-6h4v6", camera: "M4 7h11v10H4zM15 11l5-3v8l-5-3", play: "M8 5l11 7-11 7z",
-  basket: "M4 10h16l-2 9H6zM8 10l3-6M16 10l-3-6", wifi: "M2.5 9.5a14 14 0 0 1 19 0M5.8 13a9 9 0 0 1 12.4 0M9 16.4a4.5 4.5 0 0 1 6 0M12 19.5h.01",
-  bolt: "M13 3 5 14h6l-1 7 8-11h-6z", globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9S9 6 12 3",
-  start: "M4 4h7v7H4zM14 4h6v7h-6zM4 14h7v6H4zM14 14h6v6h-6z", flat: "M6 21V4h12v17M4 21h16M10 8h.01M14 8h.01M10 12h.01M14 12h.01M11 21v-4h2v4",
-  house: "M3 11 12 4l9 7M6 9.5V20h12V9.5M10 20v-6h4v6", bill: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5", power: "M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2",
-  date: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", wind: "M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3",
-  sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.5V4M12 20v1.5M2.5 12H4M20 12h1.5M5.3 5.3l1 1M17.7 17.7l1 1M5.3 18.7l1-1M17.7 6.3l1-1", moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z",
-  partly: "M9 20h8.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 8.3 14.1 3 3 0 0 0 9 20zM5.3 12.6a4 4 0 0 1 6.4-4.3M8.5 3v1.5M2 9.5h1.5M3.8 4.8l1 1M13.2 4.8l-1 1", cloud: "M7 18h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 11 3.5 3.5 0 0 0 7 18z",
-  drop: "M12 3c4 4.6 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8 7.6 12 3z", fog: "M4 7h13M7 11h13M4 15h13M8 19h9", rain: "M7 14h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 7 3.5 3.5 0 0 0 7 14zM8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3", thunder: "M7 14h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 7 3.5 3.5 0 0 0 7 14zM12.5 14l-2.5 4h4l-2.5 4",
-};
 // The codes of https://open-meteo.com/en/docs, each up to the number in front
 const SKIES = [[0, "Clear", "sun"], [2, "Some clouds", "partly"], [3, "Cloudy", "cloud"], [48, "Fog", "fog"], [57, "Drizzle", "rain"], [67, "Rain", "rain"], [77, "Snow", "cloud"], [82, "Showers", "rain"], [86, "Snow", "cloud"], [99, "Thunder", "thunder"]];
 // Gusts, in km/h, that can move garden furniture
 const STRONG_WIND = 70;
 const burns = uv => Math.round(uv) >= 8;
-const num = (v, d = 0) => v.toLocaleString("en", { minimumFractionDigits: d, maximumFractionDigits: d });
-// Money is in pesos, or in US dollars at today's rate if that was picked. The page remembers which.
-const RATE = DATA.dollar?.pesos;
-let usd = !!RATE && localStorage.cash === "usd";
-const cash = v => usd ? v / RATE : v, unit = () => usd ? "US dollars" : "pesos";
-const peso = v => usd ? `US$\u00a0${num(v / RATE)}` : `$\u00a0${num(v)}`;
-const when = (day, o) => new Date(day + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...o }).replace(",", "");
-const dayName = d => when(d, { day: "numeric", month: "short" });
-const weekday = d => when(d, { weekday: "short", day: "numeric", month: "short" });
-const monthName = m => when(m + "-01", { month: "long", year: "numeric" });
 const hourName = h => String(h).padStart(2, "0") + ":00";
 const hours = h => `${hourName(h)}–${hourName((h + 1) % 24)}`;
-const sum = l => l.reduce((a, b) => a + b, 0);
-const mean = l => sum(l) / (l.length || 1);
-const median = l => [...l].sort((a, b) => a - b)[Math.floor(l.length / 2)] ?? 0;
-const shift = (day, by) => new Date(Date.parse(day) + by * DAY).toISOString().slice(0, 10);
-const calendar = (a, b) => { const l = []; for (let d = a; d <= b; d = shift(d, 1)) l.push(d); return l; };
 const used = d => sum(d.kwh.map(v => v ?? 0));
 const cost = d => d.cost && sum(Object.values(d.cost));
 const isFull = d => d.kwh.every(v => v != null);
@@ -516,13 +338,7 @@ function meal(d, key) {
   const around = median([-3, -2, 2, 3].map(i => d.kwh[at + i]).filter(v => v != null)), parts = [-1, 0, 1].map(i => [Math.max(0, (d.kwh[at + i] ?? 0) - around), at + i]);
   return { kwh: sum(parts.map(p => p[0])), pesos: d.cost && sum(parts.map(([v, i]) => v ? v * pricePer(d, i) : 0)) };
 }
-const times = r => r >= 1.95 ? `${num(r, 1)} times` : null;
-const versus = r => times(r) ?? (Math.abs(r - 1) < .03 ? "about the same as" : `${num(Math.abs(r - 1) * 100)}% ${r > 1 ? "more" : "less"} than`);
-const capital = s => s[0].toUpperCase() + s.slice(1);
-const count = (n, word) => `${num(n)} ${word}${n === 1 ? "" : "s"}`;
-const list = l => l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l.at(-1)}`;
 
-const TODAY = new Date().toLocaleDateString("en-CA");
 const NAMES = Object.keys(DATA.homes);
 // view is the home on the page, at is a day in the week, month or year that is shown, and home and day are the open day.
 // The phone remembers the home and the period that were used last.
@@ -550,29 +366,6 @@ function against(h, p, earlier, map, then, living) {
   return was ? { r: now / was, same: !whole } : null;
 }
 
-function node(tag, text, cls, attrs) {
-  const el = document.createElement(tag);
-  if (text != null) el.textContent = text;
-  if (cls) el.className = cls;
-  for (const k in attrs) el.setAttribute(k, attrs[k]);
-  return el;
-}
-function fill(id, ...kids) { (typeof id === "string" ? $(id) : id).replaceChildren(...kids.filter(k => k != null)); }
-function icon(name, cls = "") {
-  const t = document.createElement("template");
-  t.innerHTML = `<svg class="icon ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICONS[name] ?? ICONS.globe}"/></svg>`;
-  return t.content.firstChild;
-}
-const chevron = () => { const t = document.createElement("template"); t.innerHTML = '<svg class="icon chev" viewBox="0 0 8 14" aria-hidden="true"><path d="M1 1l6 6-6 6"/></svg>'; return t.content.firstChild; };
-const fig = (value, unit, cls = "") => { const el = node("span", value, "fig " + cls); if (unit) el.append(node("small", unit)); return el; };
-function span(first, last, year = true) {
-  const y = year ? { year: "numeric" } : {}, full = { day: "numeric", month: "short", ...y };
-  if (first === last) return when(first, full);
-  const same = first.slice(0, 7) === last.slice(0, 7);
-  const start = same ? { day: "numeric" } : first.slice(0, 4) === last.slice(0, 4) || !year ? { day: "numeric", month: "short" } : full;
-  return `${when(first, start)}${same ? "–" : " – "}${when(last, full)}`;
-}
-
 // What is known about each home, worked out once
 const HOME = Object.fromEntries(NAMES.map(name => {
   const home = DATA.homes[name], days = Object.keys(home.days), get = d => home.days[d];
@@ -594,7 +387,6 @@ const HOME = Object.fromEntries(NAMES.map(name => {
   return [name, { name, home, days, get, full, lit, main, since, lived, normal, text, long, kind: home.drawing, upTo: `${weekday(days.at(-1))}, ${hourName(lastHour + 1)}`, last: days.at(-1), lastFull: full.at(-1) }];
 }));
 const isLate = h => Date.parse(TODAY) - Date.parse(h.last) >= 4 * DAY;
-const inDays = wait => wait === 0 ? "Today." : wait === 1 ? "Tomorrow." : `In ${wait} days.`;
 // The weather of a home from today on, unless it is from more than six hours ago. Uruguay is always at UTC-3.
 function outside(h) {
   const w = DATA.weather[h.name];
@@ -647,7 +439,6 @@ function waterWorthALook(h) {
   return items;
 }
 // The dates in config.json, for a month before, until this phone or computer is told that it's done
-const DONE = new Set(JSON.parse(localStorage.done ?? "[]")), dateKey = d => `${d.due} ${d.name}`;
 const datesDue = () => DATA.dates.map(d => ({ ...d, wait: (Date.parse(d.due) - Date.parse(TODAY)) / DAY })).filter(d => d.wait >= 0 && d.wait <= 30 && !DONE.has(dateKey(d))).sort((a, b) => a.wait - b.wait);
 
 // ---------- Drawing ----------
@@ -664,15 +455,7 @@ const building = (kind, lit) => {
   return t.content.firstChild;
 };
 function drawScene() {
-  const asked = new URLSearchParams(location.search).get("sky"), hour = new Date().getHours();
-  const sky = dark.matches ? "night" : asked ?? (hour >= 7 && hour < 19 ? "day" : "dusk");
-  document.documentElement.dataset.sky = sky;
-  document.querySelector("[name=theme-color]").content = { day: "#2f6694", dusk: "#35416f", night: "#0c1222" }[sky];
-  const h = HOME[state.view], back = document.createElement("template"), floor = 28;
-  const stars = [[56, 6], [64, 14], [71, 5], [78, 20], [84, 9], [91, 16], [96, 6], [47, 4], [88, 30], [60, 26], [97, 34]];
-  back.innerHTML = `<div class="stars">${stars.map(([x, y]) => `<i style="left:${x}%;top:${y}%"></i>`).join("")}</div>
-    <svg class="back" style="bottom:${floor - 14}px" height="50" viewBox="0 0 400 62" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--hill)" d="M0 40C40 34 70 22 118 20c52-2 74 14 128 18 60 4 96-22 154-20v44H0z"/><path fill="var(--sea)" d="M0 44h400v18H0z"/></svg>
-    <svg class="back" style="bottom:-1px" height="${floor}" viewBox="0 0 400 60" preserveAspectRatio="none" aria-hidden="true"><path fill="var(--page)" d="M0 14C70 2 130 0 200 6s140 6 200-2v56H0z"/></svg>`;
+  const h = HOME[state.view];
   const inner = node("div", null, "inner"), words = node("div", null, "words"), town = node("div", null, "town", { "aria-hidden": "true" });
   words.append(node("time", when(TODAY, { weekday: "long", day: "numeric", month: "long" }), null, { datetime: TODAY }),
     node("h1", isLate(h) ? "Nothing new from UTE for days." : worthALook(h).some(i => i.warn) ? `${h.name} needs a look.` : `All quiet in ${h.name}.`), node("p", h.long));
@@ -684,7 +467,7 @@ function drawScene() {
     town.append(box);
   }
   inner.append(words, town);
-  fill("scene", back.content, inner);
+  fill("scene", sky(), inner);
 
   const set = node("fieldset", null, "seg homes", { "aria-label": "Home" });
   for (const n of NAMES) {
@@ -697,25 +480,6 @@ function drawScene() {
   $("homes").hidden = NAMES.length < 2;
 }
 
-function legend(id, items) {
-  fill(id, ...items.map(([color, label, cls]) => {
-    const el = node("span");
-    if (color?.nodeType) el.append(color);
-    else { const i = node("i", null, cls); i.style.background = cls === "ramp" ? color : `var(--${color})`; el.append(i); }
-    el.append(label);
-    return el;
-  }));
-}
-function ticks(max, n = 3) {
-  const raw = max / n, size = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 3, 5, 10].map(k => k * size).find(s => s >= raw), l = [];
-  for (let i = 0; i * step < max + step * .999; i++) l.push(i * step);
-  return { l, top: l.at(-1), d: Number.isInteger(step) ? 0 : step < .1 || Math.abs(step - .25) < .001 ? 2 : 1 };
-}
-const R = 36; // room for the numbers on the right
-function grid(max, PW, T, H, n) {
-  const { l, top, d } = ticks(Math.max(max, .001), n), y = v => T + H * (1 - v / top);
-  return { y, out: l.map(t => `<line x1="0" x2="${PW}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${PW + 6}" y="${y(t) + 4}">${num(t, d)}</text>`).join("") };
-}
 // The days of a period, by month or each on its own
 function grouped(days, byMonth) {
   const by = {};
@@ -732,77 +496,6 @@ function timeLabels(keys, byMonth, band, PW, W, y) {
   });
   return out;
 }
-// A column of one or more parts from the bottom up, rounded at the top
-function column(x, wide, y, parts, faint) {
-  let base = 0, out = "";
-  const shown = [], pixels = v => y(0) - y(v);
-  for (const [color, v] of parts) if (v > 0) { if (shown.length && pixels(v) < 1.5) shown.at(-1)[1] += v; else shown.push([color, v]); }
-  shown.forEach(([color, v], n) => {
-    const last = n === shown.length - 1, y0 = y(base), y1 = y(base += v), h = Math.max(.5, y0 - y1 - (!last && y0 - y1 > 4 && wide > 5 ? 2 : !last && y0 - y1 > 3 ? 1 : 0)), r = last ? Math.min(4, wide / 2, h) : 0;
-    out += `<path fill="var(--${color})" ${faint ? 'opacity=".45"' : ""} d="M${x.toFixed(2)} ${y0}v${-(h - r)}q0 ${-r} ${r} ${-r}h${(wide - 2 * r).toFixed(2)}q${r} 0 ${r} ${r}v${h - r}z"/>`;
-  });
-  return out;
-}
-const svg = (W, H, label, out) => `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${label}">${out}</svg>`;
-
-// Finger, mouse and arrow keys on a chart, in one place. show(i, final) and hide() do the rest.
-function scrub(el, n, PW, { label, text, show, hide, open, tap }) {
-  let at = null, held = false;
-  Object.entries({ tabindex: 0, role: "slider", "aria-label": label, "aria-valuemin": 0, "aria-valuemax": n - 1 }).forEach(([k, v]) => el.setAttribute(k, v));
-  const move = (i, final) => {
-    at = Math.max(0, Math.min(n - 1, i));
-    el.setAttribute("aria-valuenow", at);
-    el.setAttribute("aria-valuetext", text(at));
-    show(at, final);
-  };
-  const index = e => Math.floor((e.clientX - el.getBoundingClientRect().left) / PW * n);
-  el.onpointerdown = e => { held = true; move(index(e)); };
-  el.onpointermove = e => { if (held || e.pointerType === "mouse") move(index(e)); };
-  el.onpointerup = e => { held = false; move(index(e), true); tap?.(at); };
-  el.onpointercancel = () => { held = false; hide(); };
-  el.onpointerleave = e => { if (e.pointerType === "mouse") { held = false; hide(); } };
-  el.onblur = hide;
-  el.onkeydown = e => {
-    const by = { ArrowLeft: -1, ArrowRight: 1, Home: -n, End: n }[e.key];
-    if (by) { e.preventDefault(); move((at ?? n) + by, true); }
-    else if (e.key === "Enter" && at != null) open?.(at);
-  };
-}
-function bubble(el, x, head, text) {
-  el.querySelector(".bubble")?.remove();
-  if (head == null) return;
-  const b = node("div", null, "bubble", { "aria-hidden": "true" });
-  b.append(node("b", head), text);
-  el.append(b);
-  b.style.left = Math.max(0, Math.min(el.clientWidth - b.offsetWidth, x - b.offsetWidth / 2)) + "px";
-}
-// A small column chart with a bubble. items: {parts, label, head, text, above, faint}. pick(i) runs on a tap.
-function columns(el, items, H, label, pick) {
-  const W = el.clientWidth, PW = W - R, T = 18, band = PW / items.length, wide = Math.min(24, band - (band > 8 ? 2 : 1));
-  const { y, out: lines } = grid(Math.max(...items.map(i => sum(i.parts.map(p => p[1])))), PW, T, H);
-  let out = lines + `<rect class="sel" y="${T}" height="${H}" width="0"/>`;
-  items.forEach((item, i) => {
-    const total = sum(item.parts.map(p => p[1])), mid = (i + .5) * band;
-    out += column(mid - wide / 2, wide, y, item.parts, item.faint);
-    if (item.above) out += `<text class="strong" x="${Math.min(mid, PW - 18)}" y="${y(total) - 6}" text-anchor="middle">${item.above}</text>`;
-    if (item.label) out += `<text x="${mid}" y="${T + H + 16}" text-anchor="${mid < 16 ? "start" : "middle"}" ${mid < 16 ? 'dx="-8"' : ""}>${item.label}</text>`;
-  });
-  el.innerHTML = svg(W, T + H + 20, label, out);
-  const sel = el.querySelector(".sel");
-  scrub(el, items.length, PW, {
-    label, text: i => `${items[i].head}, ${items[i].text}`,
-    show: i => { sel.setAttribute("x", i * band); sel.setAttribute("width", band); bubble(el, (i + .5) * band, items[i].head, items[i].text); },
-    hide: () => { sel.setAttribute("width", 0); bubble(el); },
-    tap: pick, open: pick,
-  });
-}
-function table(id, head, rows) {
-  const t = node("table"), tr = node("tr");
-  tr.append(...head.map(h => node("th", h, null, { scope: "col" })));
-  t.append(tr, ...rows.map(r => { const l = node("tr"); l.append(...r.map(c => node("td", c))); return l; }));
-  fill(id, t);
-  return t;
-}
 
 // ---------- The same for both homes, apart from the order ----------
 function drawTop() {
@@ -816,7 +509,10 @@ function drawTop() {
   $("later").textContent = later.length ? `Not ready yet: ${list(later)}` : "";
 
   // This home first, but nothing in the other one is missed
-  const mine = i => i.home === state.view, items = NAMES.flatMap(n => worthALook(HOME[n])).sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
+  // The bills of UTE and OSE are in there. The others belong to no home.
+  const bills = soon().filter(c => c.kind === "bill" && !/^(UTE|OSE) /.test(c.what)).map(c => ({ c, wait: (Date.parse(c.day) - Date.parse(TODAY)) / DAY })).filter(b => b.wait <= 14)
+    .map(({ c, wait }) => ({ icon: "bill", home: state.view, title: `${c.what} bill of ${peso(c.pesos)} due ${weekday(c.day)}`, text: inDays(wait) }));
+  const mine = i => i.home === state.view, items = [...NAMES.flatMap(n => worthALook(HOME[n])), ...bills].sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
   const dates = datesDue().map(d => {
     const li = node("li", null, "date"), a = node(d.url ? "a" : "div", null, "row", d.url ? { href: d.url } : {}), text = node("span"), done = node("button", "Done", "done", { type: "button", "aria-label": `Done: ${d.name}` });
     text.append(node("b", `${d.name}, by ${weekday(d.due)}`), node("span", [inDays(d.wait), d.note].filter(Boolean).join(" "), "soft"));
@@ -833,10 +529,11 @@ function drawTop() {
     if (!mine(i)) text.append(node("span", `In ${i.home}`, "where"));
     text.append(node("b", i.title), node("span", i.text, "soft"));
     b.append(icon(i.icon, `badge${i.warn ? " warn" : ""}`), text, chevron());
-    b.onclick = () => goHome(i.home, i.to);
+    b.onclick = () => i.to ? goHome(i.home, i.to) : location.assign("money.html");
     li.append(b);
     return li;
   }));
+  drawMoney();
 
   // Five weeks from a Monday, a lane for each home
   const lanes = [...NAMES].sort((a, b) => HOME[b].main - HOME[a].main), end = shift(TODAY, (7 - (new Date(TODAY).getUTCDay() || 7))), first = shift(end, -34);
@@ -890,8 +587,6 @@ function drawOverview() {
   drawEach(h, p);
   drawMeals(days, known.filter(d => h.lived(d) === living), get);
   drawStays(h, days, living);
-  drawGroceries(p);
-  drawMoney(p);
   $("typical-card").hidden = !occupied.length && !empty.length;
   if ($("typical-card").hidden) return;
 
@@ -983,86 +678,16 @@ function drawEach(h, p) {
   columns($("each"), items.map(i => ({ ...i, faint: i.part })), 110, `Electricity ${state.by} by ${state.by}`, i => { if (shown[i].first !== p.first) goPeriod(shown[i].last); });
 }
 
-// The saved receipts. They belong to no home, so both homes show the same.
-function drawGroceries(p) {
-  const all = DATA.groceries, inside = q => all.filter(r => r.day >= q.first && r.day <= q.last), total = l => sum(l.map(r => r.pesos));
-  $("groceries-card").hidden = !all.length || p.last < all[0].day;
-  if ($("groceries-card").hidden) return;
-  // "All" ends with the electricity, and a receipt can be newer
-  const mine = state.by === "all" ? all : inside(p), before = state.by === "all" ? [] : inside(period(state.by, shift(p.first, -1)));
-  $("groceries-fig").textContent = mine.length ? peso(total(mine)) : "No receipts";
-  $("groceries-note").textContent = [
-    mine.length > 1 ? `${count(mine.length, "receipt")}, ${peso(total(mine) / mine.length)} each on average.` : mine.length ? `1 receipt, from ${weekday(mine[0].day)}.` : "",
-    mine.length && before.length && p.last <= TODAY ? `${capital(versus(total(mine) / total(before)))} the ${state.by} before.` : "", "Only saved receipts count.",
-  ].filter(Boolean).join(" ");
-
-  const last = (state.by !== "all" && p.last < TODAY ? p.last : TODAY).slice(0, 7), months = [];
-  for (let m = last; m >= all[0].day.slice(0, 7); m = shift(m + "-01", -1).slice(0, 7)) months.unshift(m);
-  const shown = state.by === "all" ? months : months.slice(-12), every = Math.ceil(shown.length / 12);
-  $("groceries").hidden = shown.length < 2;
-  if (shown.length > 1) columns($("groceries"), shown.map((m, i) => {
-    const l = all.filter(r => r.day.startsWith(m)), on = state.by !== "all" && m >= p.first.slice(0, 7) && m <= p.last.slice(0, 7);
-    return { parts: [[on ? "house" : "quiet", cash(total(l))]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: `${monthName(m)}, ${count(l.length, "receipt")}` };
-  }), 96, `Groceries by month, in ${unit()}`);
-
-  const groups = {};
-  for (const r of mine) for (const [group, name, pesos] of r.lines) {
-    const product = (groups[group ?? "other"] ??= {})[name] ??= { pesos: 0, on: new Set() };
-    product.pesos += pesos;
-    product.on.add(r);
-  }
-  const rows = Object.entries(groups).map(([name, products]) => ({ name, products: Object.entries(products).sort((a, b) => b[1].pesos - a[1].pesos), pesos: sum(Object.values(products).map(v => v.pesos)) })).sort((a, b) => b.pesos - a.pesos), whole = sum(rows.map(r => r.pesos));
-  fill("groceries-groups", ...rows.map(({ name, products, pesos }) => {
-    const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(pesos)), bar = node("i"), line = (a, b) => { const el = node("p"); el.append(node("span", a), node("span", b)); return el; };
-    money.append(node("small", `${num(pesos / whole * 100)}%`));
-    bar.style.width = `${Math.max(0, pesos / rows[0].pesos * 100)}%`;
-    head.append(node("span", name === "fees" ? "Delivery and charges" : capital(name.replaceAll("-", " "))), money, chevron(), bar);
-    box.append(head, ...products.slice(0, 10).map(([what, v]) => line(v.on.size > 1 ? `${what}, ${v.on.size} times` : what, peso(v.pesos))));
-    if (products.length > 10) box.append(line(`${products.length - 10} more`, peso(sum(products.slice(10).map(v => v[1].pesos)))));
-    return box;
-  }));
-}
-
-// Card purchases and bills. Like the receipts, they belong to no home. A purchase is "checked" once a card statement
-// has it; until then it comes from the purchase's own email.
-function drawMoney(p) {
-  const { spends = [], until } = DATA.money, inside = q => spends.filter(s => s.day >= q.first && s.day <= q.last), total = l => sum(l.map(s => s.pesos));
-  $("money-card").hidden = !spends.length || p.last < spends[0].day;
-  if ($("money-card").hidden) return;
-  const mine = state.by === "all" ? spends : inside(p), before = state.by === "all" ? [] : inside(period(state.by, shift(p.first, -1))), open = mine.filter(s => !s.checked);
-  $("money-fig").textContent = mine.length ? peso(total(mine)) : "Nothing spent";
-  $("money-note").textContent = [
-    mine.length && before.length && p.last <= TODAY ? `${capital(versus(total(mine) / total(before)))} the ${state.by} before.` : "",
-    open.length ? `${count(open.length, "purchase")} not on a statement yet.` : "",
-    until ? `Checked against the card statements until ${dayName(until)}.` : "",
-    usd ? `At US$\u00a01 = $\u00a0${num(RATE, 2)}, the rate on ${dayName(DATA.dollar.day)}.` : "",
-  ].filter(Boolean).join(" ");
-
-  const last = (state.by !== "all" && p.last < TODAY ? p.last : TODAY).slice(0, 7), months = [];
-  for (let m = last; m >= spends[0].day.slice(0, 7); m = shift(m + "-01", -1).slice(0, 7)) months.unshift(m);
-  const shown = state.by === "all" ? months : months.slice(-12), every = Math.ceil(shown.length / 12);
-  $("money").hidden = shown.length < 2;
-  if (shown.length > 1) columns($("money"), shown.map((m, i) => {
-    const l = spends.filter(s => s.day.startsWith(m)), on = state.by !== "all" && m >= p.first.slice(0, 7) && m <= p.last.slice(0, 7);
-    return { parts: [[on ? "house" : "quiet", cash(total(l))]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: monthName(m) };
-  }), 96, `Spending by month, in ${unit()}`);
-
-  const groups = {};
-  for (const s of mine) {
-    const item = (groups[s.group ?? "other"] ??= {})[s.what] ??= { pesos: 0, n: 0 };
-    item.pesos += s.pesos;
-    item.n++;
-  }
-  const rows = Object.entries(groups).map(([name, items]) => ({ name, items: Object.entries(items).sort((a, b) => b[1].pesos - a[1].pesos), pesos: sum(Object.values(items).map(v => v.pesos)) })).sort((a, b) => b.pesos - a.pesos), whole = sum(rows.map(r => r.pesos));
-  fill("money-groups", ...rows.map(({ name, items, pesos }) => {
-    const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(pesos)), bar = node("i"), line = (a, b) => { const el = node("p"); el.append(node("span", a), node("span", b)); return el; };
-    money.append(node("small", `${num(pesos / whole * 100)}%`));
-    bar.style.width = `${Math.max(0, pesos / rows[0].pesos * 100)}%`;
-    head.append(node("span", capital(name.replaceAll("-", " "))), money, chevron(), bar);
-    box.append(head, ...items.slice(0, 10).map(([what, v]) => line(v.n > 1 ? `${what}, ${v.n} times` : what, peso(v.pesos))));
-    if (items.length > 10) box.append(line(`${items.length - 10} more`, peso(sum(items.slice(10).map(v => v[1].pesos)))));
-    return box;
-  }));
+// A few lines of the money page, which has the rest
+function drawMoney() {
+  const { month, change, receipts } = DATA.money, known = soon(), head = node("h2", "Money");
+  $("money-card").hidden = !month && !known.length && !receipts;
+  head.append(chevron());
+  fill("money-card", head, month && fig(peso(month.pesos), span(month.first, month.last, false)),
+    month?.normal ? node("p", `${capital(thanNormal(month))}.${change ? ` Biggest change: ${groupName(change.group).toLowerCase()}, ${peso(Math.abs(change.pesos))} ${change.pesos > 0 ? "more" : "less"}.` : ""}`, "soft") : null,
+    month && noStatement(month.last) ? node("p", `No new card statement since ${dayName(month.last)}.`, "soft") : null,
+    known.length ? node("p", `${peso(sum(known.map(c => c.pesos ?? 0)))} to pay in the next 30 days, as far as known.`, "soft") : null,
+    !month && receipts ? node("p", "What was on the grocery receipts.", "soft") : null);
 }
 
 function drawBill({ home, get, days }) {
@@ -1408,21 +1033,11 @@ const step = by => { const h = HOME[state.home]; openDay(state.home, h.days[h.da
 $("day-before").onclick = () => step(-1);
 $("day-after").onclick = () => step(1);
 
-// ---------- Moving around: an open day is in the address as #home/day, so that back closes it ----------
-let cameFrom = null;
-function openDay(home, day, stay) {
-  const open = document.documentElement.classList.contains("open");
-  if (!open) cameFrom = document.activeElement;
-  history[stay || open || wideScreen.matches ? "replaceState" : "pushState"]({ sheet: true }, "", `#${encodeURIComponent(home)}/${day}`);
-  route();
-}
-const forgetDay = () => history.replaceState(null, "", location.pathname + location.search);
-function closeDay() {
-  if (history.state?.sheet) history.back(); else { forgetDay(); route(); }
-}
+// ---------- Moving around: an open day is in the address as #home/day ----------
+const openDay = (home, day, stay) => openSheet(`#${encodeURIComponent(home)}/${day}`, stay);
 function goPeriod(at) {
   Object.assign(state, { at, all: false, picked: null });
-  forgetDay();
+  forgetSheet();
   drawOverview();
   route();
 }
@@ -1430,7 +1045,7 @@ function goHome(name, to) {
   const show = () => {
     Object.assign(state, { view: name, all: false, picked: null });
     localStorage.home = name;
-    forgetDay();
+    forgetSheet();
     drawAll();
   };
   const look = () => to && $(to).scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
@@ -1438,59 +1053,30 @@ function goHome(name, to) {
   else if (document.startViewTransition && !still.matches) document.startViewTransition(show).updateCallbackDone.then(look);
   else { show(); look(); }
 }
-$("day-close").onclick = () => { if (!dragged) closeDay(); };
-$("shade").onclick = closeDay;
-addEventListener("keydown", e => { if (e.key === "Escape" && document.documentElement.classList.contains("open")) closeDay(); });
-let from = null, dragged = false;
-$("day-close").onpointerdown = e => { from = e.clientY; dragged = false; e.target.setPointerCapture(e.pointerId); };
-$("day-close").onpointermove = e => { if (from == null) return; const by = Math.max(0, e.clientY - from); dragged ||= by > 5; $("day").style.transition = "none"; $("day").style.transform = `translateY(${by}px)`; };
-$("day-close").onpointerup = e => { const by = e.clientY - from; from = null; $("day").style.cssText = ""; if (by > 80) closeDay(); };
 
 function route() {
-  const [home, day] = location.hash.slice(1).split("/").map(decodeURIComponent), root = document.documentElement, h = HOME[state.view], known = HOME[home]?.get(day), p = shownPeriod(h);
+  const [home, day] = location.hash.slice(1).split("/").map(decodeURIComponent), h = HOME[state.view], known = HOME[home]?.get(day), p = shownPeriod(h);
   state.home = known ? home : state.view;
   state.day = known ? day : h.full.findLast(d => d >= p.first && d <= p.last) ?? h.lastFull;
   if (known && home === state.view) state.picked = day;
-  const sheet = !!known && !wideScreen.matches, was = root.classList.contains("open");
-  // On a wide screen the day stands beside the charts
-  const slot = wideScreen.matches ? $("day-slot") : document.body;
-  if ($("day").parentNode !== slot) slot.append($("day"));
+  placeSheet();
   markPicked();
   drawDay();
-  root.classList.toggle("open", sheet);
-  $("page").inert = sheet;
-  $("day").setAttribute("role", sheet ? "dialog" : "region");
-  if (sheet) { $("day").setAttribute("aria-modal", "true"); if (!was) $("day").focus({ preventScroll: true }); } else { $("day").removeAttribute("aria-modal"); if (was) (cameFrom?.isConnected ? cameFrom : $("use")).focus({ preventScroll: true }); }
+  showSheet(!!known, "use");
 }
 function drawAll() { drawScene(); drawTop(); drawHome(); route(); }
 
 $("homes").addEventListener("change", e => goHome(e.target.value));
 $("periods").addEventListener("change", e => {
-  if (e.target.name === "cash") { usd = (localStorage.cash = e.target.value) === "usd"; drawAll(); return; }
   const h = HOME[state.view], at = shownPeriod(h).last;
   state.by = localStorage.by = e.target.value;
   goPeriod(at >= h.last ? null : at);
 });
 $("periods").elements.by.value = state.by;
-$("periods").elements.cash.value = usd ? "usd" : "uyu";
-$("cash").hidden = !RATE;
 $("earlier").onclick = () => goPeriod(shift(shownPeriod(HOME[state.view]).first, -1));
 $("later-on").onclick = () => goPeriod(shift(shownPeriod(HOME[state.view]).last, 1));
 $("how").addEventListener("change", e => { state.how = e.target.value; drawOverview(); });
-addEventListener("popstate", route);
-dark.addEventListener("change", drawAll);
-let width = innerWidth;
-addEventListener("resize", () => { if (innerWidth !== width) { width = innerWidth; drawAll(); } });
 drawAll();
-
-// The browser may show an old copy, and the app on a phone stays open for days. So look for a newer page.
-async function newest() {
-  if (document.visibilityState !== "visible") return;
-  const made = await fetch(location.pathname, { method: "HEAD", cache: "no-store" }).then(r => r.ok ? r.headers.get("last-modified") : null, () => null);
-  if (made && new Date(made) > new Date(document.lastModified) && sessionStorage.made !== made) { sessionStorage.made = made; location.reload(); }
-}
-document.addEventListener("visibilitychange", newest);
-newest();
 </script>
 </body>
 </html>

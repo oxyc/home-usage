@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#2f6694">
+<title>Money</title>
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+  /*SHARED*/
+  /* A purchase that is so big that it says nothing about other months */
+  :root { --once: light-dark(#b8457f, #cf5f97); }
+  .home { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -10px 0 4px; padding-right: 12px; font-weight: 600; text-decoration: none; }
+  .home .chev { color: inherit; transform: rotate(180deg); }
+  .words { max-width: 620px; padding-bottom: 54px; }
+  .back-row { display: flex; align-items: center; gap: 6px; }
+  .back-row .pager { flex: 1; }
+  .card > .fig { display: block; margin: 6px 0 4px; }
+  .card > .soft + .soft { margin-top: 6px; }
+
+  #soon .row { grid-template-columns: 34px 1fr auto 8px; gap: 10px; }
+  #soon .row > b { font-variant-numeric: tabular-nums; }
+  #soon div.row { cursor: default; }
+
+  #since { display: flex; justify-content: space-between; align-items: center; gap: 12px; text-align: left; margin-top: 12px; padding: 10px 14px; }
+  #since .small { display: block; font-weight: 400; }
+  #by { margin: 16px 0 12px; }
+  .legend b { font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+  .legend i.tick { width: 2px; height: 14px; border-radius: 0; }
+
+  .group { display: grid; grid-template-columns: 1fr auto 8px; gap: 5px 10px; align-items: center; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 11px 0 10px; cursor: pointer; font-weight: 500; font-variant-numeric: tabular-nums; }
+  .group .bar, .group .small { grid-column: 1 / -1; font-weight: 400; }
+  #groups { margin-top: 12px; }
+  .bar { position: relative; display: flex; gap: 2px; height: 14px; align-items: center; }
+  .bar i { height: 8px; }
+  .bar i:last-of-type { border-radius: 0 4px 4px 0; }
+  .bar u { position: absolute; top: 0; width: 2px; height: 14px; background: var(--ink); box-shadow: 0 0 0 1px var(--card); }
+
+  .spent summary { display: grid; grid-template-columns: 1fr auto 8px; gap: 6px 10px; align-items: center; list-style: none; font-variant-numeric: tabular-nums; }
+  .spent summary::-webkit-details-marker { display: none; }
+  .spent summary small { color: var(--ink-2); font-weight: 400; font-size: 13px; margin-left: 6px; }
+  .spent summary i { grid-column: 1 / -1; height: 8px; border-radius: 0 4px 4px 0; background: var(--house); }
+  .spent[open] .chev { transform: rotate(90deg); }
+  .spent p { display: flex; justify-content: space-between; gap: 12px; padding: 5px 18px 5px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .spent p small { color: var(--ink-2); font-size: 13px; }
+  .spent p:last-child { padding-bottom: 14px; }
+  .spent p span:last-child { white-space: nowrap; }
+  #fixed p small, #plans small { display: block; }
+  #fixed, #food { margin-top: 12px; }
+  #ahead + details { margin-top: 12px; }
+
+  .list { list-style: none; margin: 10px 0 -6px; padding: 0; }
+  .list li { border-top: 1px solid var(--line); }
+  .list li > * { display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; text-align: left; background: none; border: 0; padding: 10px 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+  .list button { cursor: pointer; }
+  .list span > b { display: block; font-weight: 600; font-size: 15px; }
+  .list li > * > span:last-of-type { white-space: nowrap; font-weight: 600; }
+  #often-title { font-size: 15px; font-weight: 600; margin: 18px 0 0; }
+
+  #sheet .head button:disabled { visibility: hidden; }
+  #sheet .figs small { margin-left: 8px; }
+  #sheet .rows small { color: var(--ink-2); font-size: 13px; margin-left: 6px; }
+  #sheet .rows span:last-child { color: var(--ink); white-space: nowrap; }
+  #sheet .rows .chev { margin-left: -2px; }
+  #sheet-list p { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-variant-numeric: tabular-nums; }
+  #sheet-list p span:last-child { white-space: nowrap; }
+  #sheet-list small { display: block; color: var(--ink-2); font-size: 13px; }
+  @media (min-width: 900px) {
+    .back-row .pager { flex: none; min-width: 270px; }
+    #by .seg { max-width: 300px; }
+    #sheet #sheet-x { visibility: hidden; }
+  }
+</style>
+</head>
+<body>
+<div class="veil"></div>
+<div id="page">
+  <header class="scene" id="scene"></header>
+
+  <div class="shell">
+    <main class="stack">
+      <section class="card" id="soon-card">
+        <h2>The next 30 days</h2>
+        <p class="fig" id="soon-fig"></p>
+        <p class="soft" id="soon-note"></p>
+        <ul class="look" id="soon"></ul>
+      </section>
+
+      <div class="stack" id="overview">
+        <form class="back-row">
+          <div class="pager" id="pager">
+            <button type="button" id="earlier" aria-label="Earlier">‹</button>
+            <b id="period" aria-live="polite"></b>
+            <button type="button" id="later-on" aria-label="Later">›</button>
+          </div>
+          <fieldset class="seg cash" id="cash" aria-label="Money in" hidden>
+            <label><input type="radio" name="cash" value="uyu" aria-label="Pesos"><span>UYU</span></label>
+            <label><input type="radio" name="cash" value="usd" aria-label="US dollars"><span>USD</span></label>
+          </fieldset>
+        </form>
+        <section class="card" id="month-card">
+          <h2 id="month-title"></h2>
+          <p class="fig hero" id="month-fig"></p>
+          <p class="soft" id="month-note"></p>
+          <button type="button" class="more" id="since"></button>
+          <form id="by"><fieldset class="seg" aria-label="Show">
+            <label><input type="radio" name="by" value="month" checked><span>Months</span></label>
+            <label><input type="radio" name="by" value="week"><span>Weeks</span></label>
+          </fieldset></form>
+          <div class="legend" id="over-legend"></div>
+          <div class="chart" id="over"></div>
+          <p class="small" id="over-note" style="margin-top:8px"></p>
+        </section>
+        <section class="card" id="groups-card">
+          <h2>Where it went</h2><p class="soft" id="groups-note"></p>
+          <div class="legend" id="groups-legend" style="margin-top:10px"></div>
+          <div id="groups"></div>
+          <p class="small" id="vat"></p>
+        </section>
+      </div>
+
+      <div class="duo">
+        <section class="card" id="fixed-card">
+          <h2>Fixed every month</h2>
+          <p class="fig" id="fixed-fig"></p>
+          <p class="soft" id="fixed-note"></p>
+          <div id="fixed"></div>
+        </section>
+        <section class="card" id="plans-card">
+          <h2>Instalments still to pay</h2>
+          <p class="fig" id="plans-fig"></p>
+          <p class="soft" id="plans-note"></p>
+          <div class="chart" id="ahead"></div>
+          <details><summary>Each one</summary><div class="spent" id="plans"></div></details>
+        </section>
+      </div>
+      <section class="card" id="big-card">
+        <h2>Biggest purchases</h2><p class="soft" id="big-note"></p>
+        <ul class="list" id="big"></ul>
+      </section>
+      <section class="card" id="food-card">
+        <h2>What the groceries were</h2><p class="soft" id="food-note"></p>
+        <div id="food"></div>
+        <h3 id="often-title">On most receipts</h3>
+        <ul class="list" id="often"></ul>
+        <p class="small" id="food-small" style="margin-top:14px"></p>
+      </section>
+      <section class="card" id="numbers">
+        <h2 style="margin-bottom:10px">All the numbers</h2>
+        <details><summary>By month</summary><div class="scroll" id="table-months"></div></details>
+        <details><summary>By month and group</summary><div class="scroll" id="table-groups"></div></details>
+        <details><summary>Day to day, by week</summary><div class="scroll" id="table-weeks"></div></details>
+      </section>
+      <footer class="small"><p id="foot"></p><a class="home" id="foot-home" style="margin-top:6px"></a></footer>
+    </main>
+    <div id="sheet-slot"></div>
+  </div>
+</div>
+<div id="shade"></div>
+<aside id="sheet" aria-labelledby="sheet-title" tabindex="-1">
+  <button type="button" class="grab" id="sheet-close" aria-label="Close"></button>
+  <div class="body">
+    <div class="head">
+      <button type="button" id="sheet-up">‹</button>
+      <div><h2 id="sheet-title"></h2><p class="small" id="sheet-when"></p></div>
+      <button type="button" id="sheet-x" aria-label="Close">×</button>
+    </div>
+    <div class="figs" id="sheet-figs"></div>
+    <p class="soft" id="sheet-note"></p>
+    <div class="chart" id="sheet-chart"></div>
+    <div class="rows" id="sheet-rows"></div>
+    <details id="sheet-all"><summary id="sheet-count"></summary><div id="sheet-list"></div></details>
+  </div>
+</aside>
+<script>
+const DATA = /*DATA*/null;
+/*SHARED*/
+
+// ---------- Only this page. money.py did the arithmetic. ----------
+const { until, lines, months, normal, bills, instalments, costs } = DATA.money;
+// at is the month that is shown
+const state = { at: months.length - 1, by: "month", all: false };
+const KINDS = [["house", "Fixed"], ["people", "Day to day"], ["once", "Big single purchases"]];
+const color = l => ({ monthly: "house", big: "once" })[l.kind] ?? "people";
+const total = l => sum(l.map(x => x.pesos));
+const within = (first, last) => lines.filter(l => l.day >= first && l.day <= last);
+const inside = m => within(m.first, m.last);
+const parts = l => KINDS.map(([name]) => [name, Math.max(0, cash(total(l.filter(x => color(x) === name))))]);
+const monday = d => shift(d, -((new Date(d).getUTCDay() + 6) % 7));
+const long = m => when(m.month + "-01", { month: "long" }), short = m => when(m.month + "-01", { month: "short" }).slice(0, 3);
+// The card starts somewhere in the first month, and the newest month only goes as far as the newest statement
+const cardSince = lines.find(l => l.group !== "bills")?.day, isFirst = m => m === months[0];
+const nameOf = m => m.whole || isFirst(m) ? long(m) : `1–${+m.last.slice(8)} ${long(m)}`;
+const inMonth = m => (m.whole || isFirst(m) ? "in " : "") + nameOf(m);
+const full = months.filter(m => m.whole).length;
+// What is known since the newest statement, without the bills that are still to pay
+const since = lines.filter(l => l.day > until && !(l.group === "bills" && l.day >= TODAY));
+const amount = c => c.pesos == null ? c.usd ? `US$\u00a0${num(c.usd)}` : "Not known" : peso(c.pesos);
+// How far something is from normal, in words
+function gap(pesos, usual, whole) {
+  if (usual == null) return "";
+  if (!usual) return whole ? "Nothing in a normal month" : "Normally nothing this early in the month";
+  if (Math.abs(pesos) < .5) return `Nothing. Normally ${peso(usual)}`;
+  return Math.abs(pesos - usual) < Math.max(.1 * usual, 200) ? "About normal" : `${peso(Math.abs(pesos - usual))} ${pesos > usual ? "more" : "less"} than normal`;
+}
+// The link to a company, if the front page has one
+const service = name => DATA.links.find(l => l.name.toLowerCase().split(" ").includes(name.split(" ")[0].toLowerCase()));
+const line = (name, more, value) => { const p = node("p"), text = node("span", name); if (more) text.append(" ", node("small", more)); p.append(text, node("span", value)); return p; };
+
+function drawScene() {
+  const inner = node("div", null, "inner"), words = node("div", null, "words"), home = location.protocol === "file:" ? "usage.html" : "./", m = months.at(-1);
+  for (const a of [node("a", null, "home"), $("foot-home")]) { a.href = home; fill(a, chevron(), "Home"); if (!a.id) words.append(a); }
+  const r = m?.normal && m.pesos / m.normal, late = m && noStatement(until);
+  words.append(node("h1", !m ? "What is fixed, and what is coming." : late ? `No new card statement since ${when(until, { day: "numeric", month: "long" })}.`
+    : !r ? `${peso(m.pesos)} spent ${inMonth(m)}.` : m.whole ? `${long(m)} cost ${r > 1.1 ? "more than" : r < .9 ? "less than" : "about as much as"} a normal month.`
+    : `${long(m)} started ${r > 1.1 ? "dearer than" : r < .9 ? "cheaper than" : "like"} a normal month.`));
+  if (r && !late) words.append(node("p", `${peso(m.pesos)} from ${span(m.first, m.last, false)}, ${thanNormal(m)}.`));
+  inner.append(words);
+  fill("scene", sky(), inner);
+}
+
+// Only what is known: nothing is added for what usually comes
+function drawSoon() {
+  const items = soon(), dayless = costs.filter(c => !c.day).map(c => c.what);
+  $("soon-card").hidden = !items.length;
+  $("soon-fig").textContent = peso(sum(items.map(i => i.pesos ?? 0)));
+  $("soon-note").textContent = `Only what is known already.${items.some(i => i.kind === "instalments") && !instalments.known ? " Some instalments may have ended." : ""}${dayless.length ? ` Without ${list(dayless)}, which ${dayless.length > 1 ? "have" : "has"} no fixed day.` : ""}`;
+  fill("soon", ...items.map(i => {
+    const wait = (Date.parse(i.day) - Date.parse(TODAY)) / DAY, link = i.kind === "bill" && service(i.what), plan = i.kind === "instalments";
+    const li = node("li"), row = node(link ? "a" : plan ? "button" : "div", null, "row", link ? { href: link.url } : plan ? { type: "button" } : {}), text = node("span");
+    text.append(node("b", i.what), node("span", plan ? `About ${dayName(i.day)}, on the card.` : `${weekday(i.day)}. ${inDays(wait)}`, "soft"));
+    row.append(icon(plan ? "card" : i.kind === "bill" ? /^OSE /.test(i.what) ? "drop" : /^UTE /.test(i.what) ? "bolt" : "bill" : "date", "badge"), text, node("b", amount(i)), link || plan ? chevron() : "");
+    if (plan) row.onclick = () => $("plans-card").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+    li.append(row);
+    return li;
+  }));
+}
+
+function drawMonth() {
+  $("pager").style.visibility = $("month-card").hidden = $("groups-card").hidden = $("numbers").hidden = false;
+  if (!months.length) { $("pager").style.visibility = "hidden"; $("month-card").hidden = $("groups-card").hidden = $("numbers").hidden = true; return; }
+  const m = months[state.at], mine = inside(m), big = mine.filter(l => l.kind === "big").sort((a, b) => b.pesos - a.pesos);
+  $("period").textContent = monthName(m.month);
+  $("earlier").disabled = !state.at;
+  $("later-on").disabled = state.at === months.length - 1;
+  $("month-title").textContent = `Spent ${inMonth(m)}`;
+  $("month-fig").textContent = peso(m.pesos);
+  const rest = m.pesos - total(big);
+  $("month-note").textContent = [
+    m.normal ? `${capital(thanNormal(m))}, ${peso(m.normal)}.` : isFirst(m) ? `The card is only known from ${dayName(cardSince)}, so this can't be compared.` : "There are too few months to tell what is normal.",
+    big.length ? `${big.length > 1 ? `${capital(count(big.length, "big purchase"))} are` : "One big purchase is"} ${peso(total(big))}: ${list([...new Set(big.map(l => l.what))])}.${m.normal ? ` Without ${big.length > 1 ? "them" : "it"}, ${versus(rest / m.normal)} normal.` : ""}` : "",
+  ].filter(Boolean).join(" ");
+  $("since").hidden = m !== months.at(-1) || !since.length;
+  const known = node("span", `${peso(total(since))} more since then`), n = since.filter(l => l.group === "bills").length, others = since.length - n;
+  known.append(node("span", `${list([n ? count(n, "bill") : "", others ? count(others, "purchase") : ""].filter(Boolean))} so far. The next statement has the rest.`, "small"));
+  fill("since", known, chevron());
+  $("since").onclick = () => openSheet("#since");
+
+  state.by === "month" ? drawMonths(m, mine) : drawWeeks(m);
+  drawGroups(m, mine);
+}
+// Up to twelve months around the one that is shown
+function around() {
+  const end = Math.min(months.length - 1, Math.max(state.at + 4, 11));
+  return months.slice(Math.max(0, end - 11), end + 1);
+}
+const monthItem = (m, l, on) => ({ parts: parts(l), on, faint: !m.whole, above: "", label: short(m), head: peso(total(l)), text: m.whole ? monthName(m.month) : isFirst(m) ? `${long(m)}, from ${dayName(cardSince)}` : nameOf(m) });
+function drawMonths(m, mine) {
+  const shown = around(), items = shown.map(x => monthItem(x, inside(x), x === m)), values = parts(mine);
+  legend("over-legend", [...KINDS.filter((_, k) => items.some(i => i.parts[k][1])).map(([name, text], k) => [name, text]), ...(normal ? [["", "A normal month", "dash"]] : [])]);
+  // The legend also tells the amounts of the month that is shown
+  KINDS.forEach(([, text], k) => { const el = [...$("over-legend").children].find(e => e.textContent === text); el?.append(node("b", num(Math.round(values[k][1])))); });
+  if (normal) $("over-legend").lastChild.append(node("b", num(Math.round(cash(normal)))));
+  columns($("over"), items, 150, `Spending by month, in ${unit()}. The numbers are in a table further down.`, i => go(months.indexOf(shown[i])), normal && cash(normal));
+  $("over-note").textContent = `Card and bills only: cash and bank transfers aren't in it.${full && normal ? ` A normal month is the middle one of the ${full} full ones.` : ""}${items.some(i => i.faint) ? " Paler: not a full month." : ""}`;
+}
+// Thirteen weeks up to the end of the month that is shown. Bills and instalments come once a month, so they would only
+// make one week look dear.
+const daily = (first, last) => within(first, last).filter(l => !l.kind);
+function weeksUntil(last, n) {
+  const l = [];
+  for (let w = monday(last); l.length < n && w >= monday(cardSince); w = shift(w, -7)) l.unshift({ first: w, last: shift(w, 6), whole: w >= cardSince && shift(w, 6) <= until });
+  return l.map(w => ({ ...w, pesos: total(daily(w.first, w.last < until ? w.last : until)) }));
+}
+const usualWeek = weeks => { const l = weeks.filter(w => w.whole); return l.length > 3 ? median(l.map(w => w.pesos)) : null; };
+function drawWeeks(m) {
+  const weeks = weeksUntil(m.last, 13), usual = usualWeek(weeks);
+  legend("over-legend", [["people", "Day to day"], ...(usual ? [["", "A normal week", "dash"]] : [])]);
+  if (usual) $("over-legend").lastChild.append(node("b", num(Math.round(cash(usual)))));
+  columns($("over"), weeks.map((w, i) => ({ parts: [["people", cash(w.pesos)]], faint: !w.whole, label: (weeks.length - 1 - i) % 3 ? "" : dayName(w.first), head: peso(w.pesos), text: span(w.first, w.last, false) })), 150,
+    `Day to day spending by week, in ${unit()}. The numbers are in a table further down.`, i => openSheet(`#week/${weeks[i].first}`), usual && cash(usual));
+  $("over-note").textContent = `Without bills, instalments and big purchases, which don't come every week. Tap a week to see it.${weeks.some(w => !w.whole) ? " Paler: not a full week." : ""}`;
+}
+
+function drawGroups(m, mine) {
+  const rows = Object.entries(m.groups).filter(([group]) => group !== "vat").map(([group, [pesos, usual]]) => ({ group, pesos, usual, l: mine.filter(l => l.group === group) })).sort((a, b) => b.pesos - a.pesos || b.usual - a.usual);
+  const most = Math.max(...rows.map(r => Math.max(r.pesos, r.usual ?? 0))), far = rows.filter(r => r.usual != null).sort((a, b) => Math.abs(b.pesos - b.usual) - Math.abs(a.pesos - a.usual)).slice(0, 2).filter(r => Math.abs(r.pesos - r.usual) > 500);
+  $("groups-note").textContent = far.length ? `Furthest from ${m.whole ? "normal" : "the same days of a normal month"}: ${list(far.map(r => `${groupName(r.group).toLowerCase()}, ${peso(Math.abs(r.pesos - r.usual))} ${r.pesos > r.usual ? "more" : "less"}`))}.` : "";
+  legend("groups-legend", [...KINDS.filter(([name]) => mine.some(l => color(l) === name)), ...(m.normal ? [["ink", m.whole ? "A normal month" : "The same days of a normal month", "tick"]] : [])]);
+  const shown = state.all ? rows : rows.slice(0, 8);
+  fill("groups", ...shown.map(({ group, pesos, usual, l }) => {
+    const b = node("button", null, "group", { type: "button" }), bar = node("span", null, "bar", { "aria-hidden": "true" }), wide = v => `${Math.max(0, v) / most * 100}%`;
+    for (const [name, v] of parts(l)) if (v) { const i = node("i"); i.style.cssText = `width:${wide(usd ? v * RATE : v)};background:var(--${name})`; bar.append(i); }
+    if (usual) { const u = node("u"); u.style.left = `calc(${wide(usual)} - 1px)`; bar.append(u); }
+    b.append(node("span", groupName(group)), node("span", peso(pesos)), chevron(), bar);
+    if (usual != null) b.append(node("span", gap(pesos, usual, m.whole), "small"));
+    b.onclick = () => openSheet(`#group/${encodeURIComponent(group)}`);
+    return b;
+  }), rows.length > shown.length ? (() => { const more = node("button", `Show all ${rows.length}`, "more", { type: "button" }); more.onclick = () => { state.all = true; drawGroups(m, mine); }; return more; })() : null);
+  const vat = m.groups.vat?.[0];
+  $("vat").textContent = vat ? `The card also gave back ${peso(-vat)} of VAT, which is taken off the total.` : "";
+}
+
+// The usual amount of each bill, and the instalments that go on. What is in config.json was never on the card.
+const plansNow = lines.filter(l => l.instalment && l.day > shift(until, -25) && l.day <= until).sort((a, b) => b.pesos - a.pesos), left = l => l.part ? l.part[1] - l.part[0] : null;
+function drawFixed() {
+  const going = plansNow.filter(l => left(l) !== 0), ofGroup = group => bills.filter(b => b.group === group);
+  const billLine = b => line(b.what, `${count(b.n, "time")} since ${when(b.since, { month: "short", year: "numeric" })}`, peso(b.pesos));
+  const rows = [
+    ["Your own list", costs.map(c => c.pesos ?? 0), costs.map(c => line(c.what, c.until ? `until ${when(c.until + "-01", { month: "short", year: "numeric" })}` : "", amount(c)))],
+    ["Instalments", going.map(l => l.pesos), going.map(l => line(l.what, left(l) ? `${left(l)} left` : "", peso(l.pesos)))],
+    ["Bills", ofGroup("bills").map(b => b.pesos), ofGroup("bills").map(billLine)],
+    ["Subscriptions", ofGroup("subscriptions").map(b => b.pesos), ofGroup("subscriptions").map(billLine)],
+  ].map(([name, pesos, kids]) => ({ name, pesos: sum(pesos), kids })).filter(r => r.kids.length).sort((a, b) => b.pesos - a.pesos), whole = sum(rows.map(r => r.pesos)), own = rows.find(r => r.name === "Your own list");
+  $("fixed-card").hidden = !rows.length;
+  $("fixed-fig").textContent = peso(whole);
+  $("fixed-note").textContent = `Goes out before anybody buys anything.${bills.length ? " Each bill counts with its usual amount." : ""}${own && months.length ? ` ${peso(own.pesos)} is what you wrote down yourself. The bank pays it, so it isn't in the months above.` : ""}`;
+  fill("fixed", ...rows.map(r => {
+    const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(r.pesos)), bar = node("i");
+    if (r.pesos / whole >= .005) money.append(node("small", `${num(r.pesos / whole * 100)}%`));
+    bar.style.width = `${Math.max(0, r.pesos / rows[0].pesos * 100)}%`;
+    head.append(node("span", r.name), money, chevron(), bar);
+    box.append(head, ...r.kids);
+    return box;
+  }));
+}
+
+function drawPlans() {
+  const { pesos, known, ahead } = instalments, next = k => { const d = new Date(until.slice(0, 7) + "-01T00:00Z"); d.setUTCMonth(d.getUTCMonth() + k); return d.toISOString().slice(0, 7); };
+  $("plans-card").hidden = !ahead.length;
+  if (!ahead.length) return;
+  $("plans-fig").textContent = peso(sum(ahead));
+  $("plans-note").textContent = `As of the statement of ${when(until, { day: "numeric", month: "long" })}${known ? `. The last one is in ${monthName(next(ahead.length))}` : ", and at least that: some don't say when they end"}. Newer instalment purchases aren't in it.`;
+  // The newest statement first, to see how fast it goes down
+  columns($("ahead"), [[pesos, "quiet"], ...ahead.map(v => [v, "house"])].slice(0, 13).map(([v, name], k) => ({ parts: [[name, cash(v)]], label: when(next(k) + "-01", { month: "short" }).slice(0, 3), head: peso(v), text: `${k ? "On" : "Paid on"} the statement of ${monthName(next(k))}` })), 96, `Instalments on each statement, in ${unit()}`);
+  fill("plans", ...plansNow.filter(l => left(l) !== 0).map(l => line(l.what, l.part ? `${l.part[0]} of ${l.part[1]} paid, until ${when(next(left(l)) + "-01", { month: "short" })}` : "", peso(l.pesos))));
+}
+
+function drawBig() {
+  const top = lines.filter(l => l.kind !== "monthly" && l.pesos > 0).sort((a, b) => b.pesos - a.pesos).slice(0, 6);
+  $("big-card").hidden = !months.length || !top.length;
+  $("big-note").textContent = cardSince ? `Since ${when(cardSince, { day: "numeric", month: "long", year: "numeric" })}, without bills and instalments.` : "";
+  fill("big", ...top.map(l => {
+    const li = node("li"), b = node("button", null, null, { type: "button" }), text = node("span");
+    text.append(node("b", l.what), node("span", `${groupName(l.group)}, ${when(l.day, { day: "numeric", month: "short", year: "numeric" })}`, "soft"));
+    b.append(text, node("span", peso(l.pesos)), chevron());
+    b.firstChild.style.flex = 1;
+    b.onclick = () => openSheet(`#shop/${encodeURIComponent(l.what)}`);
+    li.append(b);
+    return li;
+  }));
+}
+
+// The receipts of the last three months. They are also card purchases, so they never count as spending here.
+function drawFood() {
+  const all = DATA.receipts, from = shift(all.at(-1)?.day ?? TODAY, -91), mine = all.filter(r => r.day > from);
+  $("food-card").hidden = !mine.length;
+  if (!mine.length) return;
+  $("food-note").textContent = `${count(mine.length, "receipt")} since ${dayName(mine[0].day)}, ${peso(total(mine))} together.${months.length ? " They are a part of the groceries above, not on top of them." : ""}`;
+  const groups = {}, often = {};
+  for (const r of mine) for (const [group, name, pesos] of r.lines) {
+    const product = (groups[group ?? "other"] ??= {})[name] ??= new Map();
+    product.set(r, (product.get(r) ?? 0) + pesos);
+    if (group && group !== "fees") often[name] = product;
+  }
+  const spent = on => sum([...on.values()]);
+  const rows = Object.entries(groups).map(([name, products]) => ({ name, products: Object.entries(products).sort((a, b) => spent(b[1]) - spent(a[1])), pesos: sum(Object.values(products).map(spent)) })).sort((a, b) => b.pesos - a.pesos), whole = sum(rows.map(r => r.pesos));
+  fill("food", ...rows.map(({ name, products, pesos }) => {
+    const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(pesos)), bar = node("i");
+    money.append(node("small", `${num(pesos / whole * 100)}%`));
+    bar.style.cssText = `width:${Math.max(0, pesos / rows[0].pesos * 100)}%;background:var(--people)`;
+    head.append(node("span", name === "fees" ? "Delivery and charges" : groupName(name)), money, chevron(), bar);
+    box.append(head, ...products.slice(0, 10).map(([what, on]) => line(what, on.size > 1 ? `${on.size} times` : "", peso(spent(on)))));
+    if (products.length > 10) box.append(line(`${products.length - 10} more`, "", peso(sum(products.slice(10).map(p => spent(p[1]))))));
+    return box;
+  }));
+  const top = Object.entries(often).filter(([, on]) => on.size > 2).sort((a, b) => b[1].size - a[1].size || spent(b[1]) - spent(a[1])).slice(0, 8);
+  $("often-title").hidden = !top.length;
+  fill("often", ...top.map(([name, on]) => { const li = node("li"), row = node("div"), text = node("span"); text.append(node("b", name), node("span", `On ${on.size} of ${mine.length}`, "soft")); row.append(text, node("span", `about ${peso(median([...on.values()]))}`)); li.append(row); return li; }));
+  const app = service("gondola");
+  fill("food-small", "The receipts don't say how many or how much of each, so this can't tell if a price went up. ", app ? node("a", `Open ${app.name}`, null, { href: app.url }) : null);
+}
+
+function drawTables() {
+  if (!months.length) return;
+  const newest = [...months].reverse(), name = m => when(m.month + "-01", { month: "short", year: "numeric" }) + (m.whole ? "" : isFirst(m) ? ` (from ${+cardSince.slice(8)})` : ` (to ${+m.last.slice(8)})`), money = v => num(Math.round(cash(v)));
+  const groups = [...new Set(months.flatMap(m => Object.keys(m.groups)))].map(g => [g, sum(months.map(m => m.groups[g]?.[0] ?? 0))]).sort((a, b) => b[1] - a[1]).map(g => g[0]);
+  table("table-months", ["Month", "Total", "Fixed", "Day to day", "Big", "Normally"], newest.map(m => { const l = inside(m); return [name(m), money(m.pesos), ...KINDS.map(([k]) => money(total(l.filter(x => color(x) === k)))), m.normal ? money(m.normal) : "–"]; }));
+  table("table-groups", ["Group", ...newest.map(name)], [...groups.map(g => [g === "vat" ? "VAT given back" : groupName(g), ...newest.map(m => m.groups[g] ? money(m.groups[g][0]) : "–")]), ["Total", ...newest.map(m => money(m.pesos))]]);
+  table("table-weeks", ["Week", usd ? "US$" : "Pesos"], weeksUntil(until, 53).reverse().map(w => [span(w.first, w.last) + (w.whole ? "" : " (not full)"), money(w.pesos)]));
+}
+
+// ---------- The sheet: a group, a shop, a week, or what came since the newest statement ----------
+const buyLine = (l, name) => line(name ? l.what : weekday(l.day), [name && weekday(l.day), l.part && `${l.part[0]} of ${l.part[1]}`, l.usd && `US$ ${num(l.usd, 2)}`].filter(Boolean).join(", "), peso(l.pesos));
+function drawSheet(view, key) {
+  const m = months[state.at], ofMonth = view === "group" || view === "shop";
+  const match = { group: l => l.group === key, shop: l => l.what === key }[view];
+  const all = lines.filter(match ?? (() => false)), last = view === "week" ? shift(key, 6) : null;
+  const mine = view === "since" ? since : view === "week" ? daily(key, last < until ? last : until) : all.filter(l => l.day >= m.first && l.day <= m.last);
+  // A shop can only go up to the group that most of it is in
+  const group = view === "shop" && all[0].group;
+  $("sheet-title").textContent = view === "group" ? groupName(key) : view === "shop" ? key : view === "week" ? span(key, last, false) : `Since ${when(until, { day: "numeric", month: "long" })}`;
+  $("sheet-when").textContent = ofMonth ? nameOf(m) : view === "week" ? "Day to day" : "Not on a statement yet";
+  $("sheet-up").disabled = !group;
+  $("sheet-up").setAttribute("aria-label", group ? `Back to ${groupName(group)}` : "Back");
+  $("sheet-up").onclick = () => openSheet(`#group/${encodeURIComponent(group)}`, true);
+  fill("sheet-figs", fig(peso(total(mine)), mine.length > 1 ? view === "shop" ? `${mine.length} times` : count(mine.length, "payment") : ""));
+  const usual = view === "week" && usualWeek(weeksUntil(until, 13));
+  $("sheet-note").textContent = view === "group" && m.groups[key] ? gap(total(mine), m.groups[key][1], m.whole) : view === "shop" ? `${peso(total(all.filter(l => l.day <= until)))} since ${dayName(all[0].day)} ${all[0].day.slice(0, 4)}, ${count(all.filter(l => l.day <= until).length, "time")}.`
+    : view === "week" ? usual && last <= until ? `${capital(versus(total(mine) / usual))} a normal week.` : "" : view === "since" ? "Only what came by email. Purchases are missing until the next statement." : "";
+
+  $("sheet-chart").hidden = !ofMonth;
+  if (ofMonth) { const shown = around(); columns($("sheet-chart"), shown.map(x => monthItem(x, inside(x).filter(match), x === m)), 96, `By month, in ${unit()}`, i => go(months.indexOf(shown[i]))); }
+
+  // The parts of a group or a week, and every purchase of a shop
+  const by = {}, inner = view === "group" ? "what" : view === "week" ? "group" : null;
+  if (inner) for (const l of mine) (by[l[inner]] ??= []).push(l);
+  fill("sheet-rows", ...Object.entries(by).sort((a, b) => total(b[1]) - total(a[1])).map(([name, l]) => {
+    const b = node("button", null, null, { type: "button" }), text = node("span", inner === "group" ? name === "vat" ? "VAT given back" : groupName(name) : name);
+    text.style.flex = 1;
+    if (l.length > 1) text.append(node("small", `${l.length} times`));
+    b.append(text, node("span", peso(total(l))), chevron());
+    b.onclick = () => openSheet(`#${inner === "group" ? "group" : "shop"}/${encodeURIComponent(name)}`, true);
+    return b;
+  }));
+  const list = [...(view === "shop" ? all.filter(l => l.day <= until) : mine)].reverse();
+  $("sheet-all").hidden = !list.length;
+  $("sheet-all").open = view === "shop" || view === "since";
+  $("sheet-count").textContent = view === "shop" ? `Every time since ${when(cardSince, { month: "long" })}` : `Every payment${ofMonth ? ` in ${long(m)}` : ""}`;
+  const show = n => {
+    fill("sheet-list", ...list.slice(0, n).map(l => buyLine(l, view !== "shop")));
+    if (list.length > n) { const more = node("button", `Show all ${list.length}`, "more", { type: "button" }); more.onclick = () => show(Infinity); $("sheet-list").append(more); }
+  };
+  show(12);
+}
+$("sheet-x").onclick = closeSheet;
+
+function route() {
+  const [view, ...rest] = location.hash.slice(1).split("/"), key = decodeURIComponent(rest.join("/"));
+  const known = months.length && (view === "since" ? since.length : view === "week" ? /^\d{4}-\d\d-\d\d$/.test(key) : lines.some(l => l[{ group: "group", shop: "what" }[view]] === key));
+  placeSheet();
+  $("sheet").hidden = !months.length;
+  // On a wide screen the biggest group is open until something else is
+  if (known) drawSheet(view, view === "since" ? null : key);
+  else if (months.length && wideScreen.matches) drawSheet("group", Object.entries(months[state.at].groups).sort((a, b) => b[1][0] - a[1][0])[0][0]);
+  showSheet(!!known, "over");
+}
+function go(at) {
+  Object.assign(state, { at, all: false });
+  drawMonth();
+  route();
+}
+function drawAll() {
+  drawScene(); drawSoon(); drawMonth(); drawFixed(); drawPlans(); drawBig(); drawFood(); drawTables();
+  $("foot").textContent = `${months.length ? `The card is known from ${when(cardSince, { day: "numeric", month: "long", year: "numeric" })} to ${when(until, { day: "numeric", month: "long", year: "numeric" })}. ` : ""}${RATE ? `US dollars are at the rate of ${dayName(DATA.dollar.day)}, also for older months: US$\u00a01 is $\u00a0${num(RATE, 2)}. ` : ""}Updated ${DATA.made}.`;
+  route();
+}
+$("earlier").onclick = () => go(state.at - 1);
+$("later-on").onclick = () => go(state.at + 1);
+$("by").addEventListener("change", e => { state.by = e.target.value; drawMonth(); });
+drawAll();
+</script>
+</body>
+</html>

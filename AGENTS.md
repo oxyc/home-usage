@@ -28,11 +28,15 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the logins of UTE and OSE.
   Test before pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
-- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json`, `dollar.json` or `usage.html`, or put
-  home names, addresses, account or ID numbers, receipts or real usage in code, commits or screenshots. `example.png`
-  has invented data.
-- On the server, `groceries.json` is replaced every hour by the host (role `start_page_groceries` in
-  https://github.com/oxyc/homelab), which reads the receipts in Gondola.
+- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json`, `dollar.json`, `usage.html` or `money.html`, or put
+  home names, addresses, account or ID numbers, receipts, shops or real usage in code, commits or screenshots.
+  `example.png` and `example-money.png` have invented data.
+- `graphs.py` builds two pages, each as one file: `page.html` becomes `usage.html` and `page-money.html` becomes
+  `money.html`. `shared.css` and `shared.js` go into both, so each page has to define `drawAll()` and `route()`.
+- `money.py` does all the arithmetic about money, for both pages. Totals have to add up to `money.json` plus the bills in
+  `usage.db`, each bill once. What is in `fixed` in `config.json` was never seen as a payment, so keep it out of them.
+- On the server, the host replaces `groceries.json` and `money.json` once each morning, before 06:30 (roles
+  `start_page_groceries`, which reads the receipts in Gondola, and `start_page_money` in https://github.com/oxyc/homelab).
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.
 - `insights.py` guesses who was home and when they cooked. Call these guesses when you answer from them. Hourly values
   can't tell a washing machine from a water heater, or a pump that stopped from something else that started.
