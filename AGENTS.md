@@ -25,7 +25,7 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the UTE login. Test before
   pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
-- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json` or `usage.html`, or put
+- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json`, `dollar.json` or `usage.html`, or put
   home names, addresses, account or ID numbers, receipts or real usage in code, commits or screenshots. `example.png`
   has invented data.
 - On the server, `groceries.json` is replaced every hour by the host (role `start_page_groceries` in

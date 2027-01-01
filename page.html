@@ -144,6 +144,9 @@
   .homes b { display: block; font: 650 16px/1.25 var(--round); color: var(--ink); }
   .homes small { font-size: 13px; font-weight: 400; color: var(--ink-2); }
   .back-row { position: sticky; top: var(--top); z-index: 3; background: var(--page); margin: 6px -16px -8px; padding: 10px 16px 2px; }
+  #periods { display: flex; gap: 6px; }
+  #periods .seg { flex: 1; }
+  #periods .seg.cash { flex: none; }
   .pager { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; text-align: center; }
   .pager b { font: 650 16px/1.2 var(--round); }
   .pager button { height: 42px; border: 0; background: none; cursor: pointer; font-size: 24px; line-height: 1; border-radius: 12px; }
@@ -291,6 +294,7 @@
     .duo > :only-child, .duo > :nth-last-child(2):has(+ [hidden]) { grid-column: 1 / -1; }
     .back-row { top: 0; margin: 0 0 -12px; padding: 12px 0; display: flex; justify-content: space-between; align-items: center; }
     .back-row .seg { width: 360px; }
+    .back-row .seg.cash { width: auto; }
     .pager { min-width: 270px; }
     .use-how .seg { max-width: 300px; }
     #day { border-radius: 20px; box-shadow: var(--shadow); position: sticky; top: 16px; padding-top: 18px; max-height: calc(100dvh - 32px); overflow-y: auto; }
@@ -332,6 +336,9 @@
             <label><input type="radio" name="by" value="month"><span>Month</span></label>
             <label><input type="radio" name="by" value="year"><span>Year</span></label>
             <label><input type="radio" name="by" value="all"><span>All</span></label>
+          </fieldset><fieldset class="seg cash" id="cash" aria-label="Money in" hidden>
+            <label><input type="radio" name="cash" value="uyu"><span>$</span></label>
+            <label><input type="radio" name="cash" value="usd"><span>US$</span></label>
           </fieldset></form>
           <div class="pager">
             <button type="button" id="earlier" aria-label="Earlier">‹</button>
@@ -470,7 +477,11 @@ const SKIES = [[0, "Clear", "sun"], [2, "Some clouds", "partly"], [3, "Cloudy", 
 const STRONG_WIND = 70;
 const burns = uv => Math.round(uv) >= 8;
 const num = (v, d = 0) => v.toLocaleString("en", { minimumFractionDigits: d, maximumFractionDigits: d });
-const peso = v => `$\u00a0${num(v)}`;
+// Money is in pesos, or in US dollars at today's rate if that was picked. The page remembers which.
+const RATE = DATA.dollar?.pesos;
+let usd = !!RATE && localStorage.cash === "usd";
+const cash = v => usd ? v / RATE : v, unit = () => usd ? "US dollars" : "pesos";
+const peso = v => usd ? `US$\u00a0${num(v / RATE)}` : `$\u00a0${num(v)}`;
 const when = (day, o) => new Date(day + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...o }).replace(",", "");
 const dayName = d => when(d, { day: "numeric", month: "short" });
 const weekday = d => when(d, { weekday: "short", day: "numeric", month: "short" });
@@ -827,7 +838,7 @@ function drawHome() {
   drawNet(h);
   drawBill(h);
   drawTariffs(h);
-  table("table-bills", ["Due", "Pesos"], [...h.home.bills].reverse().map(([due, p]) => [when(due, { day: "numeric", month: "short", year: "numeric" }), num(p)]));
+  table("table-bills", ["Due", usd ? "US$" : "Pesos"], [...h.home.bills].reverse().map(([due, p]) => [when(due, { day: "numeric", month: "short", year: "numeric" }), num(cash(p))]));
   $("foot").textContent = `Electricity up to ${h.upTo}. UTE sends each hour about a day late. Costs are for the electricity with VAT, without the fixed charges. Updated ${DATA.made}.`;
 }
 
@@ -960,8 +971,8 @@ function drawGroceries(p) {
   $("groceries").hidden = shown.length < 2;
   if (shown.length > 1) columns($("groceries"), shown.map((m, i) => {
     const l = all.filter(r => r.day.startsWith(m)), on = state.by !== "all" && m >= p.first.slice(0, 7) && m <= p.last.slice(0, 7);
-    return { parts: [[on ? "house" : "quiet", total(l)]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: `${monthName(m)}, ${count(l.length, "receipt")}` };
-  }), 96, "Groceries by month, in pesos");
+    return { parts: [[on ? "house" : "quiet", cash(total(l))]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: `${monthName(m)}, ${count(l.length, "receipt")}` };
+  }), 96, `Groceries by month, in ${unit()}`);
 
   const groups = {};
   for (const r of mine) for (const [group, name, pesos] of r.lines) {
@@ -993,6 +1004,7 @@ function drawMoney(p) {
     mine.length && before.length && p.last <= TODAY ? `${capital(versus(total(mine) / total(before)))} the ${state.by} before.` : "",
     open.length ? `${count(open.length, "purchase")} not on a statement yet.` : "",
     until ? `Checked against the card statements until ${dayName(until)}.` : "",
+    usd ? `At US$\u00a01 = $\u00a0${num(RATE, 2)}, the rate on ${dayName(DATA.dollar.day)}.` : "",
   ].filter(Boolean).join(" ");
 
   const last = (state.by !== "all" && p.last < TODAY ? p.last : TODAY).slice(0, 7), months = [];
@@ -1001,8 +1013,8 @@ function drawMoney(p) {
   $("money").hidden = shown.length < 2;
   if (shown.length > 1) columns($("money"), shown.map((m, i) => {
     const l = spends.filter(s => s.day.startsWith(m)), on = state.by !== "all" && m >= p.first.slice(0, 7) && m <= p.last.slice(0, 7);
-    return { parts: [[on ? "house" : "quiet", total(l)]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: monthName(m) };
-  }), 96, "Spending by month, in pesos");
+    return { parts: [[on ? "house" : "quiet", cash(total(l))]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: monthName(m) };
+  }), 96, `Spending by month, in ${unit()}`);
 
   const groups = {};
   for (const s of mine) {
@@ -1035,9 +1047,9 @@ function drawBill({ home, get, days }) {
   $("bill-note").textContent = !last ? "" : r > 1 ? `Already ${times(r) ?? `${num((r - 1) * 100)}% more than`} the last one, ${peso(last)}.` : `The last one was ${peso(last)}.`;
   const own = sum(days.filter(d => d >= next.since && get(d).cost).map(d => cost(get(d))));
   $("bill-small").textContent = `UTE's own count: ${num(next.kwh)} kWh since ${dayName(next.since)}.${next.pesos > own && own ? ` About ${peso(own)} of the bill is electricity, and the rest is fixed charges.` : ""}`;
-  const shown = home.bills.slice(-12), items = shown.map(([d, p], i) => ({ parts: [["quiet", p]], label: i % 3 === (shown.length - 1) % 3 && i < shown.length - 1 ? when(d, { month: "short" }) : "", head: peso(p), text: `Due ${when(d, { day: "numeric", month: "short", year: "numeric" })}`, above: "" }));
-  items.push({ parts: [["house", next.pesos ?? 0]], label: "Next", head: peso(next.pesos ?? 0), text: "Next bill, so far", above: next.pesos > Math.max(...shown.slice(-2).map(b => b[1])) ? num(next.pesos) : "" });
-  columns($("bills"), items, 96, "The last bills and the next one, in pesos");
+  const shown = home.bills.slice(-12), items = shown.map(([d, p], i) => ({ parts: [["quiet", cash(p)]], label: i % 3 === (shown.length - 1) % 3 && i < shown.length - 1 ? when(d, { month: "short" }) : "", head: peso(p), text: `Due ${when(d, { day: "numeric", month: "short", year: "numeric" })}`, above: "" }));
+  items.push({ parts: [["house", cash(next.pesos ?? 0)]], label: "Next", head: peso(next.pesos ?? 0), text: "Next bill, so far", above: next.pesos > Math.max(...shown.slice(-2).map(b => b[1])) ? num(cash(next.pesos)) : "" });
+  columns($("bills"), items, 96, `The last bills and the next one, in ${unit()}`);
 }
 
 function drawOutside(h) {
@@ -1222,8 +1234,8 @@ function drawUse(h, p, days, occupied, empty, living) {
 
   $("table-name").textContent = byMonth ? "By month" : "By day";
   const net = h.name === DATA.internet.home ? DATA.internet.days : null, gb = key => sum(Object.entries(net).filter(([d]) => d.startsWith(key)).map(([, v]) => v.down + v.up));
-  table("table", [byMonth ? "Month" : "Day", "kWh", "Runs for hours", "Comes and goes", "Valle", "Llano", "Punta", "Lunch", "Dinner", "Pesos", ...(net ? ["Internet GB"] : [])],
-    [...groups].reverse().map(g => [byMonth ? when(g.key + "-01", { month: "short", year: "numeric" }) : weekday(g.key), num(g.total, 1), num(g.v.house, 1), num(g.v.people, 1), num(g.v.valle, 1), num(g.v.llano, 1), num(g.v.punta, 1), ...MEALS.map(([key]) => { const l = g.known.map(d => meal(get(d), key)).filter(Boolean); return l.length ? num(mean(l.map(m => m.kwh)), 1) : "–"; }), g.pesos == null ? "–" : num(g.pesos), ...(net ? [gb(g.key) ? num(gb(g.key), 1) : "–"] : [])]));
+  table("table", [byMonth ? "Month" : "Day", "kWh", "Runs for hours", "Comes and goes", "Valle", "Llano", "Punta", "Lunch", "Dinner", usd ? "US$" : "Pesos", ...(net ? ["Internet GB"] : [])],
+    [...groups].reverse().map(g => [byMonth ? when(g.key + "-01", { month: "short", year: "numeric" }) : weekday(g.key), num(g.total, 1), num(g.v.house, 1), num(g.v.people, 1), num(g.v.valle, 1), num(g.v.llano, 1), num(g.v.punta, 1), ...MEALS.map(([key]) => { const l = g.known.map(d => meal(get(d), key)).filter(Boolean); return l.length ? num(mean(l.map(m => m.kwh)), 1) : "–"; }), g.pesos == null ? "–" : num(cash(g.pesos)), ...(net ? [gb(g.key) ? num(gb(g.key), 1) : "–"] : [])]));
 }
 
 // Times away from a home that people live in, and visits to one that they don't. A period can have both.
@@ -1406,11 +1418,14 @@ function drawAll() { drawScene(); drawTop(); drawHome(); route(); }
 
 $("homes").addEventListener("change", e => goHome(e.target.value));
 $("periods").addEventListener("change", e => {
+  if (e.target.name === "cash") { usd = (localStorage.cash = e.target.value) === "usd"; drawAll(); return; }
   const h = HOME[state.view], at = shownPeriod(h).last;
   state.by = localStorage.by = e.target.value;
   goPeriod(at >= h.last ? null : at);
 });
 $("periods").elements.by.value = state.by;
+$("periods").elements.cash.value = usd ? "usd" : "uyu";
+$("cash").hidden = !RATE;
 $("earlier").onclick = () => goPeriod(shift(shownPeriod(HOME[state.view]).first, -1));
 $("later-on").onclick = () => goPeriod(shift(shownPeriod(HOME[state.view]).last, 1));
 $("how").addEventListener("change", e => { state.how = e.target.value; drawOverview(); });

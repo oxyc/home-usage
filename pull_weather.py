@@ -1,7 +1,9 @@
-"""Saves the weather and the sea of now and the next days in weather.json. Run it with python3; it needs nothing else.
+"""Saves the weather and the sea of now and the next days in weather.json, and what a US dollar costs in pesos in
+dollar.json. Run it with python3; it needs nothing else.
 
-It comes from https://open-meteo.com/, which is free for non-commercial use and needs no account. They only get the
-coordinates in config.json, so round those.
+The weather comes from https://open-meteo.com/, which is free for non-commercial use and needs no account. They only get
+the coordinates in config.json, so round those. The dollar comes from https://github.com/fawazahmed0/exchange-api, free
+and without an account too. If it can't be had, the one from before stays.
 """
 
 import json
@@ -55,5 +57,15 @@ def weather(place):
     }
 
 
+def dollar():
+    with urlopen("https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.json", timeout=20) as answer:
+        rates = json.load(answer)
+    return {"day": rates["date"], "pesos": rates["usd"]["uyu"]}
+
+
 places = json.loads((DATA / "config.json").read_text()).get("weather", {})
 (DATA / "weather.json").write_text(json.dumps({home: weather(place) for home, place in places.items()}))
+try:
+    (DATA / "dollar.json").write_text(json.dumps(dollar()))
+except (OSError, ValueError, KeyError) as error:
+    print(f"No new dollar: {error}")

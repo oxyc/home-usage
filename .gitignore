@@ -5,6 +5,7 @@ usage.html
 weather.json
 groceries.json
 money.json
+dollar.json
 icons/
 
 __pycache__/
