@@ -4,6 +4,7 @@ usage.db*
 usage.html
 weather.json
 groceries.json
+money.json
 icons/
 
 __pycache__/

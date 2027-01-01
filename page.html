@@ -375,6 +375,13 @@
           <div class="chart" id="groceries"></div>
           <div id="groceries-groups"></div>
         </section>
+        <section class="card" id="money-card">
+          <h2>Spending</h2>
+          <p class="fig" id="money-fig" style="margin-top:6px"></p>
+          <p class="soft" id="money-note"></p>
+          <div class="chart" id="money"></div>
+          <div id="money-groups"></div>
+        </section>
       </div>
 
       <div class="duo">
@@ -842,6 +849,7 @@ function drawOverview() {
   drawMeals(days, known.filter(d => h.lived(d) === living), get);
   drawStays(h, days, living);
   drawGroceries(p);
+  drawMoney(p);
   $("typical-card").hidden = !occupied.length && !empty.length;
   if ($("typical-card").hidden) return;
 
@@ -969,6 +977,47 @@ function drawGroceries(p) {
     head.append(node("span", name === "fees" ? "Delivery and charges" : capital(name.replaceAll("-", " "))), money, chevron(), bar);
     box.append(head, ...products.slice(0, 10).map(([what, v]) => line(v.on.size > 1 ? `${what}, ${v.on.size} times` : what, peso(v.pesos))));
     if (products.length > 10) box.append(line(`${products.length - 10} more`, peso(sum(products.slice(10).map(v => v[1].pesos)))));
+    return box;
+  }));
+}
+
+// Card purchases and bills. Like the receipts, they belong to no home. A purchase is "checked" once a card statement
+// has it; until then it comes from the purchase's own email.
+function drawMoney(p) {
+  const { spends = [], until } = DATA.money, inside = q => spends.filter(s => s.day >= q.first && s.day <= q.last), total = l => sum(l.map(s => s.pesos));
+  $("money-card").hidden = !spends.length || p.last < spends[0].day;
+  if ($("money-card").hidden) return;
+  const mine = state.by === "all" ? spends : inside(p), before = state.by === "all" ? [] : inside(period(state.by, shift(p.first, -1))), open = mine.filter(s => !s.checked);
+  $("money-fig").textContent = mine.length ? peso(total(mine)) : "Nothing spent";
+  $("money-note").textContent = [
+    mine.length && before.length && p.last <= TODAY ? `${capital(versus(total(mine) / total(before)))} the ${state.by} before.` : "",
+    open.length ? `${count(open.length, "purchase")} not on a statement yet.` : "",
+    until ? `Checked against the card statements until ${dayName(until)}.` : "",
+  ].filter(Boolean).join(" ");
+
+  const last = (state.by !== "all" && p.last < TODAY ? p.last : TODAY).slice(0, 7), months = [];
+  for (let m = last; m >= spends[0].day.slice(0, 7); m = shift(m + "-01", -1).slice(0, 7)) months.unshift(m);
+  const shown = state.by === "all" ? months : months.slice(-12), every = Math.ceil(shown.length / 12);
+  $("money").hidden = shown.length < 2;
+  if (shown.length > 1) columns($("money"), shown.map((m, i) => {
+    const l = spends.filter(s => s.day.startsWith(m)), on = state.by !== "all" && m >= p.first.slice(0, 7) && m <= p.last.slice(0, 7);
+    return { parts: [[on ? "house" : "quiet", total(l)]], label: (shown.length - 1 - i) % every ? "" : when(m + "-01", { month: "short" }).slice(0, 3), head: peso(total(l)), text: monthName(m) };
+  }), 96, "Spending by month, in pesos");
+
+  const groups = {};
+  for (const s of mine) {
+    const item = (groups[s.group ?? "other"] ??= {})[s.what] ??= { pesos: 0, n: 0 };
+    item.pesos += s.pesos;
+    item.n++;
+  }
+  const rows = Object.entries(groups).map(([name, items]) => ({ name, items: Object.entries(items).sort((a, b) => b[1].pesos - a[1].pesos), pesos: sum(Object.values(items).map(v => v.pesos)) })).sort((a, b) => b.pesos - a.pesos), whole = sum(rows.map(r => r.pesos));
+  fill("money-groups", ...rows.map(({ name, items, pesos }) => {
+    const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(pesos)), bar = node("i"), line = (a, b) => { const el = node("p"); el.append(node("span", a), node("span", b)); return el; };
+    money.append(node("small", `${num(pesos / whole * 100)}%`));
+    bar.style.width = `${Math.max(0, pesos / rows[0].pesos * 100)}%`;
+    head.append(node("span", capital(name.replaceAll("-", " "))), money, chevron(), bar);
+    box.append(head, ...items.slice(0, 10).map(([what, v]) => line(v.n > 1 ? `${what}, ${v.n} times` : what, peso(v.pesos))));
+    if (items.length > 10) box.append(line(`${items.length - 10} more`, peso(sum(items.slice(10).map(v => v[1].pesos)))));
     return box;
   }));
 }
