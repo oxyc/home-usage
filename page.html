@@ -631,7 +631,7 @@ function worthALook(h) {
 // The water cuts that aren't over, a bill that isn't paid, and a bill that didn't come. OSE normally sends one every month.
 const waterOf = h => DATA.water?.home === h.name ? DATA.water : null, clock = t => t.slice(11);
 const cutTime = ([since, until]) => since.slice(0, 10) === until.slice(0, 10) ? `${weekday(since.slice(0, 10))}, ${clock(since)}–${clock(until)}` : `${weekday(since.slice(0, 10))}, ${clock(since)} – ${weekday(until.slice(0, 10))}, ${clock(until)}`;
-const cutPlace = ([, , area, why]) => [area, why && capital(why.toLowerCase())].filter(Boolean).map(t => t.replace(/\.$/, "") + ".").join(" ");
+const cutPlace = ([, , area, why]) => [area, why.toLowerCase()].map(t => t.replace(/[. ]+$/, "")).filter(Boolean).map(t => capital(t) + ".").join(" ");
 function waterWorthALook(h) {
   const w = waterOf(h), items = [], now = new Date().toLocaleString("sv", { timeZone: "America/Montevideo" }).slice(0, 16).replace(" ", "T");
   if (!w) return items;
