@@ -70,8 +70,9 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      `UTE Flat`. They are left out of your own spending. `expected` is what it pays once in a while, each with a `name`,
      a `due` day, and `pesos` or `usd`. Leave it all out if you have no company.
    - `dollar`: where you change dollars, to use that rate instead of the middle one. `house` is its name on
-     [Cambio Uruguay](https://api.cambio-uruguay.com/), `name` is for the page. On days that it takes less than usual the
-     front page says so. `cut` is for when you always pay less than what it publishes: 0.005 is half a percent. Optional.
+     [Cambio Uruguay](https://api.cambio-uruguay.com/), `name` is for the page. `cut` is for when you always pay less than
+     what it publishes: 0.005 is half a percent. When it publishes less than you normally pay, the front page says so.
+     Offers that it only sends by e-mail aren't in there. Optional.
    - `forecast`: for the cash of the next 12 months, which starts from the balance in `accounts.json`. `income` and
      `transfers` come back every month, each with a `name`, a `day`, and `pesos` or `usd`. `months` has the months with
      another amount. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do

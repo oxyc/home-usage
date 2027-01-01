@@ -425,7 +425,7 @@ function drawDollar() {
   const { days, usual, takes } = DOLLAR, name = DOLLAR.from, el = $("dollar"), rate = v => `$\u00a0${v.toFixed(2)}`, part = v => `${num(v * 100, 1)}%`, low = Math.floor(Math.min(...days.map(d => d[1]))), top = Math.ceil(Math.max(...days.map(d => d[1])));
   const best = days.reduce((a, b) => b[1] > a[1] ? b : a), less = takes < .75 * usual, n = days.length;
   fill("dollar-fig", rate(DOLLAR.pesos), node("small", "for a dollar"));
-  $("dollar-note").textContent = `${less ? `${name} publishes a better rate than usual: it takes ${part(takes)} today, normally ${part(usual)}. Yours may be better still, so check before you exchange.` : `${name} takes as much as usual today.`} The best day in half a year was ${when(best[0], { day: "numeric", month: "long" })}, with ${rate(best[1])}.`;
+  $("dollar-note").textContent = `${less ? `${name} publishes a better rate than usual: it takes ${part(takes)} today, normally ${part(usual)}.` : `${name} publishes its usual rate today. An offer that it only sends by e-mail isn't in it.`} The best day in half a year was ${when(best[0], { day: "numeric", month: "long" })}, with ${rate(best[1])}.`;
   const W = el.clientWidth, PW = W - R, T = 22, H = 96, x = i => i / (n - 1) * PW, y = v => T + H * (top - v) / (top - low);
   let out = "", labelled = -99;
   for (let v = low; v <= top; v++) out += `<line x1="0" x2="${PW}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grid)"/><text x="${PW + 6}" y="${y(v) + 4}">${v}</text>`;

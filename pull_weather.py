@@ -84,7 +84,9 @@ def house_rate(name, house, cut):
     if not days or days[-1][0] < (date.today() - timedelta(days=3)).isoformat():
         raise ValueError(f"{name} has no new rate")
     day, pesos, takes = days[-1]
-    return {"day": day, "pesos": pesos, "from": name, "takes": takes, "usual": median(row[2] for row in days), "days": days}
+    # Who always pays less than what is published only has a better day when it goes below that
+    usual = min(median(row[2] for row in days), cut or 1)
+    return {"day": day, "pesos": pesos, "from": name, "takes": takes, "usual": usual, "days": days}
 
 
 def dollar(config):
