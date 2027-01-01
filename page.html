@@ -191,21 +191,35 @@
   .meals i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--people); }
   .meals span:last-child { text-align: right; }
 
-  .outside { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 6px; }
-  #outside-when { font-size: 15px; font-weight: 600; margin: 14px 0 2px; scroll-margin-top: calc(var(--top) + 12px); }
-  #outside-days { margin: 0 -10px; }
-  #outside-days :is(th, td) { padding-left: 10px; }
-  #outside-days :is(th, td):last-child { padding-right: 10px; }
-  #outside-days tr:has(button) { cursor: pointer; }
-  #outside-days .on td { background: var(--page); }
-  #outside-days button { border: 0; padding: 0; background: none; text-align: left; cursor: pointer; }
-  #outside-days th { white-space: normal; vertical-align: bottom; }
-  #outside-days small { display: block; color: var(--ink-2); font-size: 12px; }
-  #outside-hours { margin-bottom: 4px; padding-left: 0; }
-  #outside-hours :is(th, td) { border: 0; padding: 4px 0 4px 10px; min-width: 34px; }
-  #outside-hours :is(th, td):first-child { position: sticky; left: 0; background: var(--card); color: var(--ink-2); padding: 4px 8px 4px 18px; }
-  #outside-hours svg { width: 20px; height: 20px; display: block; margin-left: auto; }
-  #outside-note { margin-top: 10px; }
+  .outside-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .outside-now { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 10px; }
+  .outside-now > div { display: flex; align-items: center; gap: 8px; }
+  .outside-now p { line-height: 1.3; }
+  /* Today on a line of its own, and the other days next to each other. The clear border keeps the tiles apart, and a tap there counts. */
+  #outside-days { display: flex; flex-wrap: wrap; margin: 0 -8px; }
+  #outside-days button { flex: 1 1 44px; min-width: 0; min-height: 48px; display: flex; flex-direction: column; align-items: center; border: 2px solid transparent; border-radius: 14px; padding: 7px 0; background: var(--well) padding-box; color: var(--ink-2); font-size: 13px; line-height: 1.3; white-space: nowrap; cursor: pointer; }
+  #outside-days button:first-child { flex-basis: 100%; flex-flow: row wrap; justify-content: space-between; gap: 0 4px; padding: 7px 10px; }
+  #outside-days b { font-weight: 600; font-size: 14px; }
+  #outside-days button:not(:first-child) .degrees { display: grid; justify-items: center; }
+  #outside-days :is(b, .strong), #outside-days button > svg { color: var(--ink); }
+  #outside-days button > svg { width: 24px; height: 24px; }
+  #outside-days span svg { width: 12px; height: 12px; margin-right: 2px; vertical-align: -1px; }
+  #outside-days .strong { font-weight: 600; }
+  #outside-days button > .chev { width: 8px; height: 14px; transform: rotate(90deg); }
+  #outside-days [aria-expanded=true] .chev { transform: rotate(-90deg); }
+  #outside-days [aria-expanded=true] { background-color: var(--ink); }
+  #outside-days [aria-expanded=true] * { color: var(--card); }
+  #outside-day { margin-top: 14px; scroll-margin-bottom: calc(var(--bottom) + 30px); }
+  #outside-day h3 { font-size: 15px; font-weight: 600; margin: 0; }
+  #outside-hours { margin: 12px 0 8px 40px; }
+  @media (max-width: 359px) {
+    .outside-now { grid-template-columns: auto auto; justify-content: space-between; }
+    .outside-now > div { gap: 6px; }
+    .outside-now .fig { font-size: 22px; }
+    .outside-now p { font-size: 12px; }
+    #outside-days button { border-width: 1px; font-size: 11px; }
+    #outside-days span svg { width: 9px; height: 9px; margin-right: 1px; }
+  }
 
   #groceries { margin: 14px 0 8px; }
   .spent summary { display: grid; grid-template-columns: 1fr auto 8px; gap: 6px 10px; align-items: center; list-style: none; font-variant-numeric: tabular-nums; }
@@ -270,7 +284,6 @@
     .stack { gap: 20px; }
     .card { padding: 22px; }
     .scroll { margin: 0 -22px; padding: 0 22px 10px; }
-    #outside-hours :is(th, td):first-child { padding-left: 22px; }
     .apps { grid-template-columns: repeat(8, 88px); margin: 0 0 0 -15px; }
     .apps .tile { width: 58px; height: 58px; }
     .later { text-align: left; margin: 10px 0 0; }
@@ -301,12 +314,15 @@
     <main class="stack">
       <section class="card"><h2 id="look-title"></h2><ul class="look" id="look"></ul></section>
       <section class="card" id="outside-card">
-        <h2>Outside</h2>
-        <div class="outside" id="outside"></div>
-        <h3 id="outside-when" aria-live="polite"></h3>
-        <div class="scroll" id="outside-hours" tabindex="0" role="region" aria-labelledby="outside-when"></div>
+        <div class="outside-head"><h2>Outside</h2><p class="small" id="outside-from"></p></div>
+        <div class="outside-now" id="outside"></div>
         <div id="outside-days"></div>
-        <p class="small" id="outside-note"></p>
+        <div id="outside-day" role="region" aria-labelledby="outside-when" hidden>
+          <h3 id="outside-when"></h3>
+          <p class="soft" id="outside-sky"></p>
+          <div class="chart" id="outside-hours"></div>
+          <p class="small" id="outside-note"></p>
+        </div>
       </section>
 
       <div class="stack" id="overview">
@@ -439,12 +455,13 @@ const ICONS = {
   date: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", wind: "M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3",
   sun: "M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8M12 2.5V4M12 20v1.5M2.5 12H4M20 12h1.5M5.3 5.3l1 1M17.7 17.7l1 1M5.3 18.7l1-1M17.7 6.3l1-1", moon: "M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z",
   partly: "M9 20h8.5a3.5 3.5 0 0 0 .3-7A5 5 0 0 0 8.3 14.1 3 3 0 0 0 9 20zM5.3 12.6a4 4 0 0 1 6.4-4.3M8.5 3v1.5M2 9.5h1.5M3.8 4.8l1 1M13.2 4.8l-1 1", cloud: "M7 18h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 11 3.5 3.5 0 0 0 7 18z",
-  fog: "M4 7h13M7 11h13M4 15h13M8 19h9", rain: "M7 14h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 7 3.5 3.5 0 0 0 7 14zM8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3", thunder: "M7 14h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 7 3.5 3.5 0 0 0 7 14zM12.5 14l-2.5 4h4l-2.5 4",
+  drop: "M12 3c4 4.6 6.5 8 6.5 11.5a6.5 6.5 0 0 1-13 0C5.5 11 8 7.6 12 3z", fog: "M4 7h13M7 11h13M4 15h13M8 19h9", rain: "M7 14h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 7 3.5 3.5 0 0 0 7 14zM8.5 17.5l-1 3M12.5 17.5l-1 3M16.5 17.5l-1 3", thunder: "M7 14h10.5a4 4 0 0 0 .3-8A6 6 0 0 0 6.3 7 3.5 3.5 0 0 0 7 14zM12.5 14l-2.5 4h4l-2.5 4",
 };
 // The codes of https://open-meteo.com/en/docs, each up to the number in front
 const SKIES = [[0, "Clear", "sun"], [2, "Some clouds", "partly"], [3, "Cloudy", "cloud"], [48, "Fog", "fog"], [57, "Drizzle", "rain"], [67, "Rain", "rain"], [77, "Snow", "cloud"], [82, "Showers", "rain"], [86, "Snow", "cloud"], [99, "Thunder", "thunder"]];
 // Gusts, in km/h, that can move garden furniture
 const STRONG_WIND = 70;
+const burns = uv => Math.round(uv) >= 8;
 const num = (v, d = 0) => v.toLocaleString("en", { minimumFractionDigits: d, maximumFractionDigits: d });
 const peso = v => `$\u00a0${num(v)}`;
 const when = (day, o) => new Date(day + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...o }).replace(",", "");
@@ -978,38 +995,71 @@ function drawOutside(h) {
   const w = outside(h), find = code => SKIES.find(([top]) => code <= top), sky = code => find(code)[1];
   $("outside-card").hidden = !w;
   if (!w) return;
-  const block = (value, text) => { const el = node("div"); el.append(fig(value), node("p", text, "soft")); return el; };
-  fill("outside", block(`${num(w.now.degrees)}°`, `${sky(w.now.code)}, wind ${num(w.now.wind)} km/h`), w.sea.degrees == null ? null : block(`${num(w.sea.degrees)}°`, `The sea, waves ${num(w.sea.waves, 1)} m`));
-  // The hours of the day that was tapped, or else the next 24
-  const now = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 13), day = w.days.slice(1).find(d => d.day === state.sky)?.day, next = w.hours.filter(t => day ? t.hour.startsWith(day) : t.hour >= now).slice(0, 24);
-  $("outside-when").textContent = day ? when(day, { weekday: "long", day: "numeric", month: "long" }) : "The next 24 hours";
-  const strip = table("outside-hours", ["", ...next.map((t, i) => i === 0 && !day ? "Now" : t.hour.endsWith("T00:00") && !day ? when(t.hour.slice(0, 10), { weekday: "short" }) : t.hour.slice(11, 13))],
-    [["Sky", ...next.map(() => "")], ["°C", ...next.map(t => num(t.degrees))], ["Rain, %", ...next.map(t => num(t.rain))], ["Wind, km/h", ...next.map(t => num(t.wind))], ["UV", ...next.map(t => t.light ? num(t.uv) : "")]]).rows;
-  next.forEach((t, i) => {
-    const name = find(t.code)[2], svg = icon(!t.light && ["sun", "partly"].includes(name) ? "moon" : name);
-    svg.removeAttribute("aria-hidden"); svg.setAttribute("role", "img"); svg.setAttribute("aria-label", sky(t.code));
-    strip[1].cells[i + 1].append(svg);
-    if (num(t.uv) >= 8) strip[5].cells[i + 1].className = "best";
-  });
-  // A whole day starts in the night, so show it from the morning on
-  $("outside-hours").scrollLeft = day ? strip[0].cells[7].offsetLeft - strip[0].cells[1].offsetLeft : 0;
-  const rows = table("outside-days", ["Tap a day", "°C", "Rain", "Gusts, km/h", "UV"], w.days.map(d => ["", `${num(d.min)}–${num(d.max)}`, `${num(d.rain)}%`, num(d.gusts), num(d.uv)])).rows;
+  fill("outside-from", `From ${w.at.slice(11)}, by `, node("a", "Open-Meteo", null, { href: "https://open-meteo.com/" }));
+  const block = (degrees, ...lines) => { const el = node("div"), text = node("p", null, "small"); text.append(lines[0], node("br"), lines[1]); el.append(fig(`${num(degrees)}°`), text); return el; };
+  fill("outside", block(w.now.degrees, sky(w.now.code), `Wind ${num(w.now.wind)} km/h`), w.sea.degrees == null ? null : block(w.sea.degrees, "The sea", `Waves ${num(w.sea.waves, 1)} m`));
   // Open-Meteo names a day after its worst hour, also at night. The middle one of the light hours tells more, but not
   // that there can be thunder.
   const mostly = d => d.code >= 95 ? d.code : median(w.hours.filter(t => t.light && t.hour.startsWith(d.day)).map(t => t.code));
-  w.days.forEach((d, i) => {
-    const on = d.day === (day ?? w.days[0].day), b = node("button", null, null, { type: "button", "aria-pressed": on });
-    b.append(node("b", d.day === TODAY ? "Today" : when(d.day, { weekday: "long" })), node("small", sky(mostly(d))));
-    rows[i + 1].cells[0].append(b);
-    rows[i + 1].className = on ? "on" : "";
-    rows[i + 1].onclick = () => {
-      state.sky = d.day;
-      drawOutside(h);
-      $("outside-days").querySelectorAll("button")[i].focus({ preventScroll: true });
-      $("outside-when").scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" });
+  // Bold is worth a thought. The days after today only tell of wind when it is strong.
+  const mark = (name, text, strong) => { const el = node("span", null, strong ? "strong" : ""); el.append(name ? icon(name) : "", text); return el; };
+  const buttons = w.days.map((d, i) => {
+    const name = i ? when(d.day, { weekday: "long" }) : "Today", code = mostly(d), windy = d.gusts >= STRONG_WIND;
+    const b = node("button", null, null, { type: "button", "aria-controls": "outside-day", "aria-label": `${name}: ${sky(code)}, ${num(d.min)} to ${num(d.max)} degrees, rain ${num(d.rain)}%, gusts ${num(d.gusts)} km/h, UV ${num(d.uv)}` });
+    const degrees = node("span", null, "degrees");
+    degrees.append(node("b", `${num(d.max)}°`), " ", node("span", `${num(d.min)}°`));
+    b.append(node("b", i ? when(d.day, { weekday: "short" }) : name), icon(find(code)[2]), degrees, mark("drop", `${num(d.rain)}%`, d.rain >= 50));
+    if (!i) b.append(mark("wind", num(d.gusts), windy), mark(null, `UV ${num(d.uv)}`, burns(d.uv)), chevron());
+    else if (windy) b.append(mark("wind", num(d.gusts), true));
+    b.onclick = () => {
+      state.sky = state.sky === d.day ? null : d.day;
+      open();
+      if (state.sky) $("outside-day").scrollIntoView({ block: "nearest", behavior: still.matches ? "auto" : "smooth" });
     };
+    return b;
   });
-  fill("outside-note", w.days.some(d => num(d.uv) >= 8) ? "UV 8 or more burns fast: stay in the shade around midday. " : null, `From ${w.at.slice(11)}, by `, node("a", "Open-Meteo", null, { href: "https://open-meteo.com/" }), ". Official warnings: ", node("a", "INUMET", null, { href: "https://www.inumet.gub.uy/" }), ".");
+  fill("outside-days", ...buttons);
+  // The day that was tapped, and nothing at first. Today is the next 24 hours.
+  const open = () => {
+    const at = w.days.findIndex(d => d.day === state.sky), d = w.days[at], now = new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 13);
+    buttons.forEach((b, i) => b.setAttribute("aria-expanded", i === at));
+    $("outside-day").hidden = !d;
+    if (!d) return;
+    $("outside-when").textContent = at ? when(d.day, { weekday: "long", day: "numeric", month: "long" }) : "The next 24 hours";
+    $("outside-sky").textContent = at ? `${sky(mostly(d))}, gusts up to ${num(d.gusts)} km/h, UV up to ${num(d.uv)}` : "";
+    const hours = w.hours.filter(t => at ? t.hour.startsWith(d.day) : t.hour >= now).slice(0, 24);
+    drawHours($("outside-hours"), hours, !at, find);
+    fill("outside-note", hours.some(t => burns(t.uv)) ? "UV 8 or more burns fast: stay in the shade around midday. " : null, "Official warnings: ", node("a", "INUMET", null, { href: "https://www.inumet.gub.uy/" }), ".");
+  };
+  open();
+}
+// The hours of a day above each other on one time line, with a number at every third hour, or at each when there is room
+function drawHours(el, hours, next, find) {
+  const W = el.clientWidth, band = W / hours.length, every = band > 26 ? 1 : 3, wide = Math.min(18, band - 2), x = i => (i + .5) * band, top = 44, step = 38;
+  const min = Math.min(...hours.map(t => t.degrees)), range = Math.max(8, Math.max(...hours.map(t => t.degrees)) - min), warm = v => top + 32 - (v - min) / range * 16;
+  const text = (i, y, v, strong) => i % every ? "" : `<text ${strong ? 'class="strong"' : ""} x="${x(i)}" y="${y}" text-anchor="middle">${v}</text>`;
+  const label = (y, name, unit) => `<text x="-40" y="${y}">${name}</text><text x="-40" y="${y + 12}">${unit}</text>`;
+  // The same height is the same number on every day, apart from a storm
+  const lanes = [["Rain", "%", t => t.rain, 100, 50, "house"], ["Wind", "km/h", t => t.wind, 60, STRONG_WIND, "quiet"], ["UV", "", t => t.light ? t.uv : 0, 12, 8, "quiet"]];
+  let out = label(top + 22, "°C", "") + `<path fill="none" stroke="var(--ink)" stroke-width="2" stroke-linejoin="round" d="M${hours.map((t, i) => `${x(i)} ${warm(t.degrees)}`).join("L")}"/>`;
+  hours.forEach((t, i) => {
+    const name = find(t.code)[2];
+    out += text(i, 10, next && !i ? "Now" : t.hour.slice(11, 13)) + text(i, warm(t.degrees) - 7, num(t.degrees), true);
+    if (i % every === 0) out += `<g class="icon" transform="translate(${x(i) - 10} 17) scale(.83)"><path d="${ICONS[!t.light && ["sun", "partly"].includes(name) ? "moon" : name]}"/></g>`;
+  });
+  lanes.forEach(([name, unit, get, most, strong, color], n) => {
+    const y0 = top + 38 + (n + 1) * step, high = Math.max(most, ...hours.map(get)), y = v => y0 - v / high * 20;
+    out += label(y0 - 12, name, unit) + `<line x1="0" x2="${W}" y1="${y0}" y2="${y0}" stroke="var(--grid)"/>`;
+    hours.forEach((t, i) => { const v = Math.round(get(t)), sun = name === "UV"; out += column(x(i) - wide / 2, wide, y, [[sun && v >= strong ? "people" : color, v]]) + (sun && !v ? "" : text(i, y(v) - 4, v, v >= strong)); });
+  });
+  const H = top + 38 + 3 * step + 2;
+  el.innerHTML = svg(W, H, "Temperature, rain, wind and UV by the hour", `<rect class="sel" y="0" height="${H}" width="0" rx="2"/>${out}`);
+  const sel = el.querySelector(".sel"), words = t => `${num(t.degrees)}°, rain ${num(t.rain)}%, wind ${num(t.wind)} km/h${t.light ? `, UV ${num(t.uv)}` : ""}`, head = t => `${t.hour.slice(11)} ${find(t.code)[1]}`;
+  scrub(el, hours.length, W, {
+    label: "Hour", text: i => `${head(hours[i])}, ${words(hours[i])}`,
+    show: i => { sel.setAttribute("x", i * band); sel.setAttribute("width", band); bubble(el, x(i), head(hours[i]), words(hours[i])); },
+    hide: () => { sel.setAttribute("width", 0); bubble(el); },
+  });
 }
 
 function drawNet(h) {
