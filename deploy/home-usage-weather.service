@@ -1,0 +1,20 @@
+[Unit]
+Description=Get the weather and build the page
+Wants=network-online.target
+# Not while the page is being built with new usage
+After=network-online.target home-usage.service
+
+[Service]
+Type=oneshot
+User=usage
+StateDirectory=home-usage
+Environment=HOME_USAGE_DATA=/var/lib/home-usage
+# If this fails, the page isn't built, and it hides the old weather after six hours. "+" runs as root, who owns the
+# folder that is served.
+ExecStart=/usr/bin/python3 /opt/home-usage/pull_weather.py
+ExecStart=/usr/bin/python3 /opt/home-usage/graphs.py
+ExecStart=+/usr/bin/install -m 0644 /var/lib/home-usage/usage.html /srv/www/index.html
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes

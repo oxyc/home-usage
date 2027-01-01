@@ -2,6 +2,10 @@
   "homes": {"ROCHA": "Beach house", "": "Flat"},
   "drawings": {"Flat": "flat"},
   "internet": {"home": "Beach house", "limit_gb": 500},
+  "weather": {"Beach house": [-34.6, -54.1]},
+  "dates": [
+    {"name": "Car tax for the whole year", "due": "2027-01-20", "note": "20% off if you pay it all at once.", "url": "https://www.sucive.gub.uy"}
+  ],
   "links": [
     {"name": "Home Assistant", "icon": "home", "url": "https://ha.example.com", "note": "Lights and sensors"},
     {"name": "UTE", "icon": "bolt", "url": "https://portal.ute.com.uy/clientes/tramites-y-servicios/servicios-en-linea", "note": "Bills and tariff"},

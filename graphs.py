@@ -160,9 +160,12 @@ def main():
     before = config.get("tariff_before", {})
     usage = {place: read_hours(db, place) for place in config["homes"].values() if place in saved}
     lived = insights.lived_in(usage)
+    weather = DATA / "weather.json"
     data = {
         "made": datetime.now().strftime("%-d %b %Y, %H:%M"),
         "links": [picture(link) for link in config["links"]],
+        "dates": config.get("dates", []),
+        "weather": json.loads(weather.read_text()) if weather.exists() else {},
         "homes": {
             place: {
                 **home(db, place, usage[place], lived[place], before.get(place)),

@@ -1,0 +1,10 @@
+[Unit]
+Description=Update the weather on the usage page every hour
+
+[Timer]
+OnCalendar=*-*-* *:20:00
+RandomizedDelaySec=5min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

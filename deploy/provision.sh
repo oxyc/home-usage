@@ -27,6 +27,6 @@ install -d -o root -g usage -m 2750 /etc/home-usage
 cd /opt/home-usage/deploy
 install -m 0644 ./*.service ./*.timer /etc/systemd/system/
 systemctl daemon-reload
-systemctl enable -q --now home-usage.timer home-usage-code.timer
-systemctl start --no-block home-usage.service
+systemctl enable -q --now home-usage.timer home-usage-code.timer home-usage-weather.timer
+systemctl start --no-block home-usage.service home-usage-weather.service
 echo "$(git -C /opt/ha-ute-usage rev-parse HEAD) $(git -C /opt/home-usage rev-parse HEAD)" >/opt/deployed

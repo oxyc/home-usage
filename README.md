@@ -8,7 +8,9 @@ SQL.
 
 It has one page per home, with a switch between them, and opens on the one you used last. It shows:
 
-- What is worth a look: a bill that is due, a next bill that is much higher, or an empty home that uses more than before
+- What is worth a look: a bill that is due, a next bill that is much higher, an empty home that uses more than before,
+  strong wind, or a date of your own, such as a tax with a discount
+- The weather and the sea, now and for three days, with gusts and UV
 - A week, a month, a year or everything: usage, cost, and how it compares with the one before
 - Every hour of every day, which makes it easy to spot something that runs all day
 - What runs for hours (a pool pump, a fridge) and what comes and goes (cooking, washing), or *valle*, *llano* and *punta*
@@ -17,7 +19,7 @@ It has one page per home, with a switch between them, and opens on the one you u
 - What lunch, dinner and the whole day used over time, in kWh and pesos
 - What each UTE tariff would have cost for the same usage, month by month
 - Your past UTE bills and the next one so far
-- Internet use per day, and how much of your monthly limit is gone
+- Internet use per day, how much of your monthly limit is gone, and how many days until it starts over
 
 ## Set up
 
@@ -38,6 +40,9 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
    - `tariff_before`: only if a home changed tariff before you started. UTE only tells the one of now. For example
      `{"Beach house": "TRS"}`, with `TRS` for simple, `TRD` for doble and `TRT` for triple. Later changes are noticed.
    - `internet`: which home it belongs to, and the monthly limit.
+   - `weather`: latitude and longitude of each home. They go to [Open-Meteo](https://open-meteo.com/), so round them to
+     one decimal. Leave it out if you don't want the weather.
+   - `dates`: shown from 30 days before `due` until you tap Done. Done is remembered per phone or computer.
    - `links`: the apps at the top. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
      `basket`, `wifi`, `bolt` or `globe`, or the path of a picture, such as `icons/films.png`. Git ignores `icons/`.
 3. Save your UTE login in the keychain. The user name is your cédula, or the RUT for a company, without dots or
@@ -50,8 +55,9 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
 ## Update
 
 ```sh
-uv run pull_ute.py   # the first time takes several minutes, later ones seconds
-python3 graphs.py    # builds usage.html
+uv run pull_ute.py       # the first time takes several minutes, later ones seconds
+python3 pull_weather.py  # the page hides weather that is more than six hours old
+python3 graphs.py        # builds usage.html
 ```
 
 Internet use has no script yet. Add the days yourself, for example from your router's monthly report:
@@ -64,7 +70,8 @@ sqlite3 usage.db "INSERT OR REPLACE INTO internet VALUES ('2026-12-31', 12.5, 1.
 ## On a server and your phone
 
 `deploy/` runs it in a small container on a server with [Incus](https://linuxcontainers.org/incus/), and everything
-updates by itself: the newest hours from UTE every morning, and new code from GitHub within the hour.
+updates by itself: the newest hours from UTE every morning, the weather every hour, and new code from GitHub within the
+hour.
 [Tailscale](https://tailscale.com/) shows the page to your own devices only.
 
 1. Make an empty Debian 13 container called `home-usage`, and serve the folder that the page ends up in.

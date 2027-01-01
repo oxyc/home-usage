@@ -25,7 +25,7 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the UTE login. Test before
   pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
-- This repo is public. Never commit `config.json`, `usage.db` or `usage.html`, or put home names, addresses, account or
+- This repo is public. Never commit `config.json`, `usage.db`, `weather.json` or `usage.html`, or put home names, addresses, account or
   ID numbers, or real usage in code, commits or screenshots. `example.png` has invented data.
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.
 - `insights.py` guesses who was home and when they cooked. Call these guesses when you answer from them. Hourly values

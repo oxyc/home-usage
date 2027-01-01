@@ -95,7 +95,9 @@
 
   .look { list-style: none; margin: 8px 0 -8px; padding: 0; }
   .look li + li { border-top: 1px solid var(--line); }
-  .look button { display: grid; grid-template-columns: 34px 1fr 10px; gap: 12px; align-items: center; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .look .row { display: grid; grid-template-columns: 34px 1fr 10px; gap: 12px; align-items: center; width: 100%; padding: 12px 0; border: 0; background: none; text-align: left; cursor: pointer; text-decoration: none; }
+  .look .date { display: flex; align-items: center; gap: 12px; }
+  .look .done { flex: none; border: 0; background: var(--well); border-radius: 18px; padding: 10px 14px; font-weight: 600; font-size: 14px; cursor: pointer; }
   .look .badge { width: 34px; height: 34px; padding: 8px; border-radius: 50%; background: var(--well); color: var(--ink); }
   .look .badge.warn { background: var(--alert-bg); color: var(--alert); }
   .look b { display: block; font-weight: 600; }
@@ -189,6 +191,12 @@
   .meals i { display: block; height: 8px; border-radius: 0 4px 4px 0; background: var(--people); }
   .meals span:last-child { text-align: right; }
 
+  .outside { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 8px 0 6px; }
+  #outside-days :is(th, td):not(:first-child) { padding-left: 10px; }
+  #outside-days th { white-space: normal; vertical-align: bottom; }
+  #outside-days small { display: block; color: var(--ink-2); font-size: 12px; }
+  #outside-note { margin-top: 10px; }
+
   .rank { margin-top: 12px; }
   .rank div { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 9px 0; border-top: 1px solid var(--line); font-variant-numeric: tabular-nums; }
   .rank .yours { font-weight: 650; }
@@ -271,6 +279,12 @@
     </div>
     <main class="stack">
       <section class="card"><h2 id="look-title"></h2><ul class="look" id="look"></ul></section>
+      <section class="card" id="outside-card">
+        <h2>Outside</h2>
+        <div class="outside" id="outside"></div>
+        <div id="outside-days"></div>
+        <p class="small" id="outside-note"></p>
+      </section>
 
       <div class="stack" id="overview">
         <div class="back-row">
@@ -392,8 +406,12 @@ const ICONS = {
   bolt: "M13 3 5 14h6l-1 7 8-11h-6z", globe: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M3 12h18M12 3c3 3 3.5 6 3.5 9s-.5 6-3.5 9c-3-3-3.5-6-3.5-9S9 6 12 3",
   start: "M4 4h7v7H4zM14 4h6v7h-6zM4 14h7v6H4zM14 14h6v6h-6z", flat: "M6 21V4h12v17M4 21h16M10 8h.01M14 8h.01M10 12h.01M14 12h.01M11 21v-4h2v4",
   house: "M3 11 12 4l9 7M6 9.5V20h12V9.5M10 20v-6h4v6", bill: "M6 3h12v18l-3-2-3 2-3-2-3 2zM9.5 8h5M9.5 12h5", power: "M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0", clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18M12 7v5l3 2",
-  date: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
+  date: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4", wind: "M3 9h11a3 3 0 1 0-3-3M3 14h15a3 3 0 1 1-3 3",
 };
+// The codes of https://open-meteo.com/en/docs, each up to the number in front
+const SKIES = [[0, "Clear"], [2, "Some clouds"], [3, "Cloudy"], [48, "Fog"], [57, "Drizzle"], [67, "Rain"], [77, "Snow"], [82, "Showers"], [86, "Snow"], [99, "Thunder"]];
+// Gusts, in km/h, that can move garden furniture
+const STRONG_WIND = 70;
 const num = (v, d = 0) => v.toLocaleString("en", { minimumFractionDigits: d, maximumFractionDigits: d });
 const peso = v => `$\u00a0${num(v)}`;
 const when = (day, o) => new Date(day + "T00:00Z").toLocaleDateString("en-GB", { timeZone: "UTC", ...o }).replace(",", "");
@@ -497,6 +515,12 @@ const HOME = Object.fromEntries(NAMES.map(name => {
   return [name, { name, home, days, get, full, lit, main, since, lived, normal, text, long, kind: home.drawing, upTo: `${weekday(days.at(-1))}, ${hourName(lastHour + 1)}`, last: days.at(-1), lastFull: full.at(-1) }];
 }));
 const isLate = h => Date.parse(TODAY) - Date.parse(h.last) >= 4 * DAY;
+const inDays = wait => wait === 0 ? "Today." : wait === 1 ? "Tomorrow." : `In ${wait} days.`;
+// The weather of a home from today on, unless it is from more than six hours ago. Uruguay is always at UTC-3.
+function outside(h) {
+  const w = DATA.weather[h.name];
+  return w && Date.now() - Date.parse(w.at + "-03:00") < 6 * 3600000 ? { ...w, days: w.days.filter(d => d.day >= TODAY) } : null;
+}
 function worthALook(h) {
   const items = [], { home, get } = h, now = h.full.slice(-5), old = h.full.filter(d => d < shift(h.last, -30) && d >= shift(h.last, -90)), runs = d => sum(get(d).steady);
   if (isLate(h))
@@ -518,10 +542,15 @@ function worthALook(h) {
   const due = home.bills.find(b => b[0] >= TODAY && b[1] > 0);
   if (due) {
     const wait = (Date.parse(due[0]) - Date.parse(TODAY)) / DAY, was = home.bills.find(b => b[0].slice(0, 7) === `${due[0].slice(0, 4) - 1}${due[0].slice(4, 7)}`);
-    if (wait <= 14) items.push({ icon: "date", to: "bill-card", title: `Bill of ${peso(due[1])} due ${weekday(due[0])}`, text: `${wait === 0 ? "Today." : wait === 1 ? "Tomorrow." : `In ${wait} days.`}${was ? ` A year ago it was ${peso(was[1])}.` : ""}` });
+    if (wait <= 14) items.push({ icon: "date", to: "bill-card", title: `Bill of ${peso(due[1])} due ${weekday(due[0])}`, text: `${inDays(wait)}${was ? ` A year ago it was ${peso(was[1])}.` : ""}` });
   }
+  const windy = outside(h)?.days.find(d => d.gusts >= STRONG_WIND);
+  if (windy) items.push({ warn: true, icon: "wind", to: "outside-card", title: `Strong wind ${windy.day === TODAY ? "today" : `on ${weekday(windy.day)}`}`, text: `Gusts up to ${num(windy.gusts)} km/h. Secure what can blow away.` });
   return items.map(i => ({ ...i, home: h.name }));
 }
+// The dates in config.json, for a month before, until this phone or computer is told that it's done
+const DONE = new Set(JSON.parse(localStorage.done ?? "[]")), dateKey = d => `${d.due} ${d.name}`;
+const datesDue = () => DATA.dates.map(d => ({ ...d, wait: (Date.parse(d.due) - Date.parse(TODAY)) / DAY })).filter(d => d.wait >= 0 && d.wait <= 30 && !DONE.has(dateKey(d))).sort((a, b) => a.wait - b.wait);
 
 // ---------- Drawing ----------
 const building = (kind, lit) => {
@@ -690,11 +719,19 @@ function drawTop() {
 
   // This home first, but nothing in the other one is missed
   const mine = i => i.home === state.view, items = NAMES.flatMap(n => worthALook(HOME[n])).sort((a, b) => mine(b) - mine(a) || !!b.warn - !!a.warn);
-  $("look-title").textContent = items.length ? "Worth a look" : "Nothing needs you";
-  fill("look", ...(items.length ? items : [null]).map(i => {
+  const dates = datesDue().map(d => {
+    const li = node("li", null, "date"), a = node(d.url ? "a" : "div", null, "row", d.url ? { href: d.url } : {}), text = node("span"), done = node("button", "Done", "done", { type: "button", "aria-label": `Done: ${d.name}` });
+    text.append(node("b", `${d.name}, by ${weekday(d.due)}`), node("span", [inDays(d.wait), d.note].filter(Boolean).join(" "), "soft"));
+    a.append(icon("date", "badge"), text);
+    done.onclick = () => { localStorage.done = JSON.stringify([...DONE.add(dateKey(d))]); drawTop(); };
+    li.append(a, done);
+    return li;
+  });
+  $("look-title").textContent = items.length || dates.length ? "Worth a look" : "Nothing needs you";
+  fill("look", ...dates, ...(items.length || dates.length ? items : [null]).map(i => {
     const li = node("li");
     if (!i) { li.append(node("p", "No bill is due, and nothing uses more than it normally does.", "soft")); return li; }
-    const b = node("button", null, null, { type: "button" }), text = node("span");
+    const b = node("button", null, "row", { type: "button" }), text = node("span");
     if (!mine(i)) text.append(node("span", `In ${i.home}`, "where"));
     text.append(node("b", i.title), node("span", i.text, "soft"));
     b.append(icon(i.icon, `badge${i.warn ? " warn" : ""}`), text, chevron());
@@ -729,6 +766,7 @@ function drawTop() {
 function drawHome() {
   const h = HOME[state.view];
   drawOverview();
+  drawOutside(h);
   drawNet(h);
   drawBill(h);
   drawTariffs(h);
@@ -862,6 +900,17 @@ function drawBill({ home, get, days }) {
   columns($("bills"), items, 96, "The last bills and the next one, in pesos");
 }
 
+function drawOutside(h) {
+  const w = outside(h), sky = code => SKIES.find(([top]) => code <= top)[1];
+  $("outside-card").hidden = !w;
+  if (!w) return;
+  const block = (value, text) => { const el = node("div"); el.append(fig(value), node("p", text, "soft")); return el; };
+  fill("outside", block(`${num(w.now.degrees)}°`, `${sky(w.now.code)}, wind ${num(w.now.wind)} km/h`), w.sea.degrees == null ? null : block(`${num(w.sea.degrees)}°`, `The sea, waves ${num(w.sea.waves, 1)} m`));
+  const rows = table("outside-days", ["", "°C", "Rain", "Gusts, km/h", "UV"], w.days.map(d => ["", `${num(d.min)}–${num(d.max)}`, `${num(d.rain)}%`, num(d.gusts), num(d.uv)])).rows;
+  w.days.forEach((d, i) => rows[i + 1].cells[0].append(node("b", d.day === TODAY ? "Today" : when(d.day, { weekday: "long" })), node("small", sky(d.code))));
+  fill("outside-note", w.days.some(d => num(d.uv) >= 8) ? "UV 8 or more burns fast: stay in the shade around midday. " : null, `From ${w.at.slice(11)}, by `, node("a", "Open-Meteo", null, { href: "https://open-meteo.com/" }), ". Official warnings: ", node("a", "INUMET", null, { href: "https://www.inumet.gub.uy/" }), ".");
+}
+
 function drawNet(h) {
   const net = DATA.internet, all = Object.keys(net.days);
   $("net-card").hidden = h.name !== net.home || !all.length;
@@ -870,9 +919,15 @@ function drawNet(h) {
   $("net-title").textContent = `Internet in ${when(newest, { month: "long" })}`;
   fill("net-fig", node("span", num(total)), node("small", `of ${num(net.limit)} GB`));
   const bar = node("i"); bar.style.width = `${Math.min(100, total / net.limit * 100)}%`; fill("net-meter", bar);
-  $("net-note").textContent = `${num(net.limit - total)} GB left.${mine[0].slice(8) === "01" ? "" : ` Counted only since ${dayName(mine[0])}.`} The router counts it, so Antel's number can differ.`;
+  // The limit is per calendar month
+  const first = m => shift(m + "-01", 31).slice(0, 7) + "-01", reset = first(TODAY.slice(0, 7)), wait = (Date.parse(reset) - Date.parse(TODAY)) / DAY, left = net.limit - total;
+  $("net-note").textContent = [
+    month === TODAY.slice(0, 7) ? left < 0 ? `${num(-left)} GB over the limit.` : `${num(left)} GB left.` : `It started over on ${when(first(month), { day: "numeric", month: "long" })}, and nothing is counted since.`,
+    `Starts over ${month === TODAY.slice(0, 7) ? "" : "again "}${wait === 1 ? "tomorrow" : `in ${count(wait, "day")}`}, on ${when(reset, { day: "numeric", month: "long" })}.`,
+    mine[0].slice(8) === "01" ? "" : `Counted only since ${dayName(mine[0])}.`, "The router counts it, so Antel's number can differ.",
+  ].filter(Boolean).join(" ");
   const days = calendar(mine[0], newest);
-  columns($("net"), days.map((d, i) => ({ parts: net.days[d] ? [[h.get(d)?.home ? "people" : "house", gb(d)]] : [], label: i % 3 === 0 ? dayName(d) : "", head: net.days[d] ? `${num(gb(d), 1)} GB` : "Not known", text: net.days[d] ? `${weekday(d)}, ${num(net.days[d].up, 1)} of it up` : weekday(d) })), 90, "Internet, GB per day");
+  columns($("net"), days.map((d, i) => ({ parts: net.days[d] ? [[h.get(d)?.home ? "people" : "house", gb(d)]] : [], label: i % (days.length > 14 ? 7 : 3) === 0 ? dayName(d) : "", head: net.days[d] ? `${num(gb(d), 1)} GB` : "Not known", text: net.days[d] ? `${weekday(d)}, ${num(net.days[d].up, 1)} of it up` : weekday(d) })), 90, "Internet, GB per day");
   legend("net-legend", [["people", "Somebody home"], ["house", "Nobody home, or not known yet"]]);
 }
 
