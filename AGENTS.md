@@ -28,11 +28,12 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the logins of UTE and OSE.
   Test before pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
-- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `elsewhere.json`, `money.json`, `accounts.json`, `dollar.json`, `usage.html` or `money.html`, or put
+- This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `elsewhere.json`, `prices.json`, `money.json`, `accounts.json`, `dollar.json`, `usage.html` or `money.html`, or put
   home names, addresses, account or ID numbers, receipts, shops or real usage in code, commits or screenshots.
   `example.png` and `example-money.png` have invented data.
 - `graphs.py` builds two pages, each as one file: `page.html` becomes `usage.html` and `page-money.html` becomes
   `money.html`. `shared.css` and `shared.js` go into both, so each page has to define `drawAll()` and `route()`.
+  A chart needs the width of its card, so the money page only draws the tab that is shown: put a new card's function in `TABS`.
 - `money.py` does all the arithmetic about money, for both pages. Totals have to add up to `money.json` plus the bills in
   `usage.db`, each bill once. What is in `fixed` in `config.json` was never seen as a payment, so keep it out of them.
 - What a company pays (`company` in `config.json` and `accounts.json`) is its own money. Keep it out of every total of the
@@ -45,6 +46,7 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - On the server, the host replaces `groceries.json`, `elsewhere.json` and `money.json` each morning before 06:30, and `money.json` also at
   15:15 and 18:15, because offers for changing dollars come by e-mail in the afternoon (roles
   `start_page_groceries`, which reads the receipts in Gondola, and `start_page_money` in https://github.com/oxyc/homelab).
+  `prices.json` comes at 06:20 and again at 13:40, because Gondola needs hours to read the prices of the day.
 - Don't delete `usage.db`: UTE doesn't keep old hours forever. It answers dates before its history with status 422.
 - `insights.py` guesses who was home and when they cooked. Call these guesses when you answer from them. Hourly values
   can't tell a washing machine from a water heater, or a pump that stopped from something else that started.

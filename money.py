@@ -26,6 +26,13 @@ NEWEST = {"bills": 6, "subscriptions": 3}
 WIDE = 0.25
 # Two shops are only enough together if they sell this part of them
 ENOUGH_SHOPS = 0.9
+# A trip has purchases in another currency on this many days or more, and never more than this many days between two
+TRIP, PAUSE = 5, 4
+# Travel that is paid up to this many days before a trip is a part of it
+BOOKED = 120
+# A subscription has another price if it changed by more than this part, and by more than these pesos. The rate of its
+# currency moves it a little too.
+CHANGED, CHANGE = 0.15, 50
 
 
 def shift(day, days):
@@ -181,6 +188,69 @@ def usual_bills(lines, until, read):
             pesos = round(median(list(months.values())[-NEWEST[group]:]), 2)
             bills.append({"group": group, "what": what, "pesos": pesos, "n": len(mine), "since": mine[0]["day"]})
     return sorted(bills, key=lambda bill: -bill["pesos"])
+
+
+def read_subscriptions(lines, bills, until, read, today):
+    """Return each subscription with its price a month: when it is paid next and what it was before, or that it ended.
+
+    What was paid only once can be for a year. Nothing says so, so it's only marked.
+    """
+    now = {bill["what"]: bill["pesos"] for bill in bills if bill["group"] == "subscriptions"}
+    found = defaultdict(list)
+    for line in lines:
+        if line["group"] == "subscriptions" and line["pesos"] > 0:
+            found[line["what"]].append(line)
+    rows = []
+    for what, mine in found.items():
+        months = defaultdict(float)
+        for line in mine:
+            months[line["day"][:7]] += line["pesos"]
+        last, each = mine[-1]["day"], list(months.values())
+        row = {"what": what, "last": last, "pesos": round(now.get(what, median(each[-NEWEST["subscriptions"]:])), 2)}
+        if what in now:
+            days = {int(line["day"][8:]) for line in mine if line["day"] > shift(last, -28)}
+            month, ahead = max(last, today)[:7], []
+            for month in (month, next_month(month)):
+                ahead += [f"{month}-{min(day, int(month_end(month)[8:])):02}" for day in days]
+            row["next"] = min(day for day in ahead if day > last and day >= today)
+            older = each[:-NEWEST["subscriptions"]]
+            if older and abs(row["pesos"] - median(older)) > max(CHANGED * median(older), CHANGE):
+                row["before"] = round(median(older), 2)
+        elif last < shift(read if "account" in mine[-1] else until, -ENDED["subscriptions"]) and len(months) > 1:
+            row["ended"] = True
+        elif len(months) == 1:
+            row["once"] = True
+        rows.append(row)
+    return sorted(rows, key=lambda row: -row["pesos"])
+
+
+def read_trips(lines, named):
+    """Mark what was bought on each trip, and return the trips. Travel that is paid for a trip to come is the last one.
+
+    named says what a trip is called, by a day in it: {"from": day, "name": name}.
+    """
+    # Shops at home take dollars too, so only those from another account say anything
+    abroad = [line for line in lines if ("eur" in line or "usd" in line and "account" in line) and "instalment" not in line and line["group"] not in MONTHLY]
+    trips = []
+    # Something from a shop on the internet doesn't say where anybody was
+    for day in sorted({line["day"] for line in abroad if line["group"] not in ("online", "travel")}):
+        if trips and day <= shift(trips[-1][-1], PAUSE + 1):
+            trips[-1].append(day)
+        else:
+            trips.append([day])
+    trips = [{"from": days[0], "until": days[-1]} for days in trips if len(days) >= TRIP]
+    for trip in trips:
+        trip |= {"name": one["name"] for one in named if trip["from"] <= one["from"] <= trip["until"]}
+    for line in lines:
+        booked = line["group"] == "travel" and "instalment" not in line
+        for n, trip in enumerate(trips):
+            first = shift(trip["from"], -BOOKED) if booked else trip["from"]
+            if "trip" not in line and first <= line["day"] <= trip["until"] and (booked or line in abroad):
+                line["trip"] = n
+    ahead = [line for line in lines if line["group"] == "travel" and "trip" not in line and "instalment" not in line and (not trips or line["day"] > trips[-1]["until"])]
+    for line in ahead:
+        line["trip"] = len(trips)
+    return trips + ([{"from": None}] if sum(line["pesos"] for line in ahead) > 0 else [])
 
 
 def apart(first, last):
@@ -377,11 +447,12 @@ def read_soon(events, today):
     """Return what the forecast takes off in the month ahead. What goes out every week is one item, and so is the card."""
     found = {}
     for day, what, pesos, more in sorted(events, key=lambda event: event[0]):
-        if pesos >= 0 or not today < day <= month_ahead(today):
+        shown = more.get("due", day)
+        if pesos >= 0 or day <= today or shown > month_ahead(today):
             continue
         card, weekly = more["kind"] == "card", more.get("weekly", False)
         item = found.setdefault(("card", day) if card else (what, weekly or day), {
-            "day": more.get("due", day), "what": "Card" if card else what, "pesos": 0, "kind": more["kind"], "weekly": weekly, "parts": [],
+            "day": shown, "what": "Card" if card else what, "pesos": 0, "kind": more["kind"], "weekly": weekly, "parts": [],
         })
         item["pesos"] = round(item["pesos"] - pesos, 2)
         if card:
@@ -482,7 +553,8 @@ def build(money, electricity, water, accounts, config, rate, today, receipts=())
 
     return {
         "until": until, "today": today, "lines": lines, "months": months, "normal": normal and round(normal, 2),
-        "bills": bills, "instalments": plans,
+        "bills": bills, "instalments": plans, "subscriptions": read_subscriptions(lines, bills, until, read, today),
+        "trips": read_trips(lines, config.get("trips", [])),
         "costs": [cost for cost in costs if today[:7] <= cost.get("until", today[:7])],
         "coming": coming, "forecast": forecast, "apart": sorted({line["group"] for line in lines if "split" in line}),
         "company": read_company(company.get("name", "Company"), theirs, accounts, expected, is_paid, today) if company else None,

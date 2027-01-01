@@ -25,13 +25,14 @@ It has one page per home, with a switch between them, and opens on the one you u
 
 The page about money is for everything that you pay, in both homes together. It shows:
 
-- What is to pay until the same day of the next month: the bills that came, and with a forecast also those that normally come
-- Each month against a normal one: what comes by itself, what is bought day to day, and single big purchases
-- Where it went, by group, by shop and down to every purchase, and how far each group is from normal
-- The cash of the next 12 months if you buy nothing that wasn't planned. Its lowest point is what is free to spend
-- What is fixed every month, and what is left of your instalments, until the last one
-- What was on your grocery receipts, and what the same would cost in the shops of another place
-- What your company pays, if you have one, and the euros it exchanged for pesos. It is never a part of your own spending
+- **Now**: the cash of the next 12 months if you buy nothing that wasn't planned. Its lowest point is what is free to spend.
+  Then what is to pay until the same day of the next month: the bills that came, and with a forecast also those that normally come
+- **Spending**: each month against a normal one, also day by day, and where it went, by group, by shop and down to every
+  purchase. What is fixed every month, what is left of your instalments, what subscriptions cost a year and which changed
+  their price, and what each trip cost
+- **Groceries**: what food cost each month with delivery and eating out, what was on your receipts, what has probably run
+  out, what of it is on offer today, what got dearer, and what the same would cost in the shops of another place
+- **Company**, if you have one: what it pays, and the euros it exchanged for pesos. It is never a part of your own spending
 
 ![The page about money with invented data](example-money.png)
 
@@ -124,6 +125,22 @@ Optional:
  "items": [{"name": "Milk", "times": 9, "pesos": 800, "shops": {"Corner shop": 860, "Big shop": 720}}]}
 ```
 
+`prices.json` has which of your usual groceries are at their lowest price in a month, and what got dearer. `per` is the
+unit if it isn't for one piece, and `buy` how many you have to take for that price. `off` are shops with nearly everything
+cheaper than usual, as a part of their usual prices. In `dearer`, `n` products that are `part` of what you buy cost `ratio`
+times what they did at `since`, and `same` of them cost the same. `without` is the ratio without the product in `most`,
+which moved it most. The products have their price then and now. Everything in `dearer` is from `shop` in `place`, and
+the offers are from `area`. Optional, and so are `dearer`, `buy` and an empty `offers`:
+
+```json
+{"day": "2026-12-31", "area": "Beach town", "shop": "Big shop", "place": "Big city",
+ "offers": [{"what": "Tomatoes", "shop": "Corner shop", "pesos": 95, "usual": 148.5, "per": "kg"},
+            {"what": "Coffee 250 g", "shop": "Big shop", "pesos": 210, "usual": 265, "per": null, "buy": 2}],
+ "off": [["Corner shop", 0.9]],
+ "dearer": {"since": "2026-07-04", "n": 64, "part": 0.48, "ratio": 1.04, "same": 31, "most": "Coffee 250 g", "without": 1.01,
+            "products": [["Coffee 250 g", 210, 265], ["Olive oil 900 ml", 560, 520]]}}
+```
+
 Spending comes from `money.json`: card purchases and bills, oldest first, each in pesos with a group of your own, or
 `null`. `until` is the closing day of the newest statement. Up to that day the pages take the card as complete, and after
 it they only say what is known so far. Without the file they don't show spending:
@@ -163,6 +180,9 @@ file only the company's bills are known, and there is no forecast:
   `[{"from": "2026-12-21", "to": "2026-12-22"}]`. Optional.
 - `exchanges`, next to `until`, has the euros that were changed to dollars, and what they became:
   `[{"day": "2026-12-23", "eur": 10000, "usd": 10670}]`. Income in euros in the forecast needs it. Optional.
+- A trip is found by itself: purchases in euros, or in dollars from another account, on five days or more with never more
+  than four days between two. Travel that was paid up to four months before is a part of it. To give it a name, put
+  `"trips": [{"from": "2026-02-14", "name": "Carnival"}]` with one of its days in `config.json`.
 - Bills of UTE and OSE come from `usage.db`. Ones called `UTE <home>` or `OSE <home>` here are the same bills, and count
   once.
 

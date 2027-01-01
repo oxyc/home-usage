@@ -15,8 +15,15 @@
   .home { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin: -10px 0 4px; padding-right: 12px; font-weight: 600; text-decoration: none; }
   .home .chev { color: inherit; transform: rotate(180deg); }
   .words { max-width: 620px; padding-bottom: 54px; }
-  .back-row { display: flex; align-items: center; gap: 6px; }
-  .back-row .pager { flex: 1; }
+  .top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .top .home { margin-bottom: 0; }
+  .top .cash { background: rgba(255,255,255,.2); margin-top: -10px; }
+  .top .cash span { color: #fff; padding-block: 7px; }
+  .top .cash input:checked + span { background: #fff; color: #1d2433; }
+  #tabs { position: sticky; top: var(--top); z-index: 3; background: var(--page); margin: 6px -16px -4px; padding: 10px 16px; }
+  #tabs span { padding-inline: 2px; }
+  .tab > .pager { margin: -8px 0 -10px; }
+  .card { scroll-margin-top: calc(var(--top) + 74px); }
   .card > .fig { display: block; margin: 6px 0 4px; }
   .card > .soft + .soft { margin-top: 6px; }
 
@@ -43,13 +50,22 @@
   .spent p:last-child { padding-bottom: 14px; }
   .spent p span:last-child { white-space: nowrap; }
   #fixed p small, #plans small { display: block; }
-  #fixed, #food { margin-top: 12px; }
+  #fixed, #food, #subs, #trips { margin-top: 12px; }
+  #subs small, #trips p small { display: block; }
+  #subs summary small, #trips summary small { margin-left: 0; display: block; }
+  #trips .fig { display: block; margin: 2px 0; }
+  #trips .soft { margin-bottom: 12px; }
+  #trips h3, .card > h3 { font-size: 15px; font-weight: 600; margin: 18px 0 0; }
+  #trips h3:first-child { margin-top: 4px; }
+  .plain > p { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; font-variant-numeric: tabular-nums; }
+  .plain > p small { display: block; color: var(--ink-2); font-size: 13px; }
+  .plain > p span:last-child { white-space: nowrap; text-align: right; }
   #company-card h3 { font-size: 15px; font-weight: 600; margin: 18px 0 4px; }
   #company-due p { display: flex; justify-content: space-between; gap: 12px; font-weight: 600; }
-  #balance-fig small, #dollar-fig small, #there-fig small { margin-left: 8px; }
+  .fig small { margin-left: 8px; }
   #rare-list p small { display: block; margin: 0; }
   #company-due small { font-weight: 400; color: var(--ink-2); }
-  #ahead + details { margin-top: 12px; }
+  #ahead + details, #dearer-note + details { margin-top: 12px; }
 
   .list { list-style: none; margin: 10px 0 -6px; padding: 0; }
   .list li { border-top: 1px solid var(--line); }
@@ -67,8 +83,15 @@
   #sheet-list p { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; font-variant-numeric: tabular-nums; }
   #sheet-list p span:last-child { white-space: nowrap; }
   #sheet-list small { display: block; color: var(--ink-2); font-size: 13px; }
+  @media (max-width: 899px) { .pair, .pair > .stack { display: contents; } .last { order: 1; } }
   @media (min-width: 900px) {
-    .back-row .pager { flex: none; min-width: 270px; }
+    #tabs { margin: 0 -20px -10px; padding: 12px 20px; }
+    #tabs .seg { max-width: 460px; }
+    .tab > .pager { max-width: 300px; }
+    /* Only spending has something to open beside it. The other tabs use the whole width. */
+    .shell.whole { grid-template-columns: minmax(0, 1fr); }
+    .whole #sheet-slot { display: none; }
+    .whole .pair { display: grid; gap: 20px; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
     #by .seg, #balance-by .seg { max-width: 300px; }
     #sheet #sheet-x { visibility: hidden; }
   }
@@ -77,16 +100,28 @@
 <body>
 <div class="veil"></div>
 <div id="page">
-  <header class="scene" id="scene"></header>
+  <header class="scene" id="scene"><div class="inner" id="inner">
+    <div class="top">
+      <a class="home" id="top-home"></a>
+      <fieldset class="seg cash" id="cash" aria-label="Money in" hidden>
+        <label><input type="radio" name="cash" value="uyu" aria-label="Pesos"><span>UYU</span></label>
+        <label><input type="radio" name="cash" value="usd" aria-label="US dollars"><span>USD</span></label>
+      </fieldset>
+    </div>
+    <div class="words" id="words"></div>
+  </div></header>
 
   <div class="shell">
     <main class="stack">
-      <section class="card" id="soon-card">
-        <h2>The month ahead</h2>
-        <p class="fig" id="soon-fig"></p>
-        <p class="soft" id="soon-note"></p>
-        <ul class="look" id="soon"></ul>
-      </section>
+      <form id="tabs"><fieldset class="seg" aria-label="Show">
+        <label><input type="radio" name="tab" value="now" checked><span>Now</span></label>
+        <label><input type="radio" name="tab" value="spending"><span>Spending</span></label>
+        <label><input type="radio" name="tab" value="groceries"><span>Groceries</span></label>
+        <label><input type="radio" name="tab" value="company"><span>Company</span></label>
+      </fieldset></form>
+
+      <div class="stack tab" id="tab-now"><div class="pair">
+        <div class="stack">
       <section class="card" id="balance-card">
         <h2>Cash ahead</h2>
         <p class="fig" id="balance-fig"></p>
@@ -100,7 +135,7 @@
         <details><summary>The lowest point of each month</summary><div class="spent" id="lows"></div></details>
         <details><summary>Each step of the next two months</summary><div class="spent" id="steps"></div></details>
       </section>
-      <section class="card" id="dollar-card">
+      <section class="card last" id="dollar-card">
         <h2>Dollars to pesos</h2>
         <p class="fig" id="dollar-fig"></p>
         <p class="soft" id="dollar-note"></p>
@@ -108,19 +143,23 @@
         <div class="legend" id="dollar-legend"></div>
         <p class="small">Rates from <a href="https://cambio-uruguay.com/">Cambio Uruguay</a>.</p>
       </section>
+        </div>
+        <div class="stack">
+      <section class="card" id="soon-card">
+        <h2>The month ahead</h2>
+        <p class="fig" id="soon-fig"></p>
+        <p class="soft" id="soon-note"></p>
+        <ul class="look" id="soon"></ul>
+      </section>
+        </div>
+      </div></div>
 
-      <div class="stack" id="overview">
-        <form class="back-row">
-          <div class="pager" id="pager">
-            <button type="button" id="earlier" aria-label="Earlier">‹</button>
-            <b id="period" aria-live="polite"></b>
-            <button type="button" id="later-on" aria-label="Later">›</button>
-          </div>
-          <fieldset class="seg cash" id="cash" aria-label="Money in" hidden>
-            <label><input type="radio" name="cash" value="uyu" aria-label="Pesos"><span>UYU</span></label>
-            <label><input type="radio" name="cash" value="usd" aria-label="US dollars"><span>USD</span></label>
-          </fieldset>
-        </form>
+      <div class="stack tab" id="tab-spending">
+        <div class="pager" id="pager">
+          <button type="button" id="earlier" aria-label="Earlier">‹</button>
+          <b id="period" aria-live="polite"></b>
+          <button type="button" id="later-on" aria-label="Later">›</button>
+        </div>
         <section class="card" id="month-card">
           <h2 id="month-title"></h2>
           <p class="fig hero" id="month-fig"></p>
@@ -134,13 +173,19 @@
           <div class="chart" id="over"></div>
           <p class="small" id="over-note" style="margin-top:8px"></p>
         </section>
+        <section class="card" id="pace-card">
+          <h2 id="pace-title"></h2>
+          <p class="fig" id="pace-fig"></p>
+          <p class="soft" id="pace-note"></p>
+          <div class="chart" id="pace"></div>
+          <div class="legend" id="pace-legend"></div>
+        </section>
         <section class="card" id="groups-card">
           <h2>Where it went</h2><p class="soft" id="groups-note"></p>
           <div class="legend" id="groups-legend" style="margin-top:10px"></div>
           <div id="groups"></div>
           <p class="small" id="vat"></p>
         </section>
-      </div>
 
       <div class="duo">
         <section class="card" id="fixed-card">
@@ -157,6 +202,77 @@
           <details><summary>Each one</summary><div class="spent" id="plans"></div></details>
         </section>
       </div>
+      <div class="duo">
+        <section class="card" id="subs-card">
+          <h2>Subscriptions</h2>
+          <p class="fig" id="subs-fig"></p>
+          <p class="soft" id="subs-note"></p>
+          <div class="plain" id="subs"></div>
+          <details id="subs-old"><summary>Paid once, or not any more</summary><div class="plain" id="subs-rest"></div></details>
+        </section>
+        <section class="card" id="trips-card">
+          <h2>Trips</h2>
+          <div id="trips"></div>
+        </section>
+      </div>
+      <section class="card" id="big-card">
+        <h2>Biggest purchases</h2><p class="soft" id="big-note"></p>
+        <ul class="list" id="big"></ul>
+      </section>
+      <section class="card" id="numbers">
+        <h2 style="margin-bottom:10px">All the numbers</h2>
+        <details><summary>By month</summary><div class="scroll" id="table-months"></div></details>
+        <details><summary>By month and group</summary><div class="scroll" id="table-groups"></div></details>
+        <details><summary>Day to day, by week</summary><div class="scroll" id="table-weeks"></div></details>
+      </section>
+      </div>
+
+      <div class="stack tab" id="tab-groceries"><div class="pair">
+        <div class="stack">
+      <section class="card" id="eat-card">
+        <h2>What food costs</h2>
+        <p class="fig" id="eat-fig"></p>
+        <p class="soft" id="eat-note"></p>
+        <div class="legend" id="eat-legend"></div>
+        <div class="chart" id="eat"></div>
+        <p class="small" id="eat-small" style="margin-top:8px"></p>
+      </section>
+      <section class="card" id="food-card">
+        <h2>What the groceries were</h2><p class="soft" id="food-note"></p>
+        <div id="food"></div>
+        <h3 id="often-title">On most receipts</h3>
+        <ul class="list" id="often"></ul>
+        <p class="small" id="food-small" style="margin-top:14px"></p>
+      </section>
+        </div>
+        <div class="stack">
+      <section class="card" id="offers-card">
+        <h2>On offer today</h2><p class="soft" id="offers-note"></p>
+        <ul class="list" id="offers"></ul>
+      </section>
+      <section class="card" id="next-card">
+        <h2>Probably running out</h2><p class="soft" id="next-note"></p>
+        <div class="plain" id="next" style="margin-top:10px"></div>
+      </section>
+      <section class="card" id="there-card">
+        <h2 id="there-title"></h2>
+        <p class="fig" id="there-fig"></p>
+        <p class="soft" id="there-note"></p>
+        <h3 id="there-shops-title">The same products in one shop</h3>
+        <div class="spent" id="there-shops"></div>
+        <details><summary>Where each product is cheapest</summary><div class="spent" id="there-items"></div></details>
+        <p class="small" id="there-small" style="margin-top:8px"></p>
+      </section>
+      <section class="card" id="dearer-card">
+        <h2>What got dearer</h2>
+        <p class="fig" id="dearer-fig"></p>
+        <p class="soft" id="dearer-note"></p>
+        <details><summary>What changed most</summary><div class="plain" id="dearer"></div></details>
+      </section>
+        </div>
+      </div></div>
+
+      <div class="stack tab" id="tab-company"><div class="pair">
       <section class="card" id="company-card">
         <h2 id="company-name"></h2>
         <p class="fig" id="company-fig"></p>
@@ -177,32 +293,7 @@
           <details><summary>Each time</summary><div class="spent" id="euros"></div></details>
         </div>
       </section>
-      <section class="card" id="big-card">
-        <h2>Biggest purchases</h2><p class="soft" id="big-note"></p>
-        <ul class="list" id="big"></ul>
-      </section>
-      <section class="card" id="food-card">
-        <h2>What the groceries were</h2><p class="soft" id="food-note"></p>
-        <div id="food"></div>
-        <h3 id="often-title">On most receipts</h3>
-        <ul class="list" id="often"></ul>
-        <p class="small" id="food-small" style="margin-top:14px"></p>
-      </section>
-      <section class="card" id="there-card">
-        <h2 id="there-title"></h2>
-        <p class="fig" id="there-fig"></p>
-        <p class="soft" id="there-note"></p>
-        <h3 id="there-shops-title">The same products in one shop</h3>
-        <div class="spent" id="there-shops"></div>
-        <details><summary>Where each product is cheapest</summary><div class="spent" id="there-items"></div></details>
-        <p class="small" id="there-small" style="margin-top:8px"></p>
-      </section>
-      <section class="card" id="numbers">
-        <h2 style="margin-bottom:10px">All the numbers</h2>
-        <details><summary>By month</summary><div class="scroll" id="table-months"></div></details>
-        <details><summary>By month and group</summary><div class="scroll" id="table-groups"></div></details>
-        <details><summary>Day to day, by week</summary><div class="scroll" id="table-weeks"></div></details>
-      </section>
+      </div></div>
       <footer class="small"><p id="foot"></p><a class="home" id="foot-home" style="margin-top:6px"></a></footer>
     </main>
     <div id="sheet-slot"></div>
@@ -230,9 +321,10 @@ const DATA = /*DATA*/null;
 
 // ---------- Only this page. money.py did the arithmetic. ----------
 const DOLLAR = DATA.dollar?.days && DATA.dollar;
-const { until, lines, months, normal, bills, instalments, costs, company, forecast, account, apart } = DATA.money;
+const { until, lines, months, normal, bills, instalments, costs, company, forecast, account, apart, subscriptions, trips } = DATA.money;
+const PRICES = DATA.prices, FOOD = ["groceries", "delivery", "eating-out"];
 // at is the month that is shown
-const state = { at: months.length - 1, by: "month", all: false };
+const state = { at: months.length - 1, by: "month", all: false, tab: "now" };
 const color = l => ({ monthly: "house", big: "once" })[l.kind] ?? "people";
 const total = l => sum(l.map(x => x.pesos));
 const within = (first, last) => lines.filter(l => l.day >= first && l.day <= last);
@@ -259,16 +351,26 @@ function gap(pesos, usual, whole) {
 const service = name => DATA.links.find(l => l.name.toLowerCase().split(" ").includes(name.split(" ")[0].toLowerCase()));
 const line = (name, more, value) => { const p = node("p"), text = node("span", name); if (more) text.append(" ", node("small", more)); p.append(text, node("span", value)); return p; };
 
+// What is free to spend is the first thing to know. Without a forecast it's how the newest month went.
 function drawScene() {
-  const inner = node("div", null, "inner"), words = node("div", null, "words"), home = location.protocol === "file:" ? "usage.html" : "./", m = months.at(-1);
-  for (const a of [node("a", null, "home"), $("foot-home")]) { a.href = home; fill(a, chevron(), "Home"); if (!a.id) words.append(a); }
+  const words = $("words"), home = location.protocol === "file:" ? "usage.html" : "./", m = months.at(-1), date = d => when(d, { day: "numeric", month: "long" });
+  for (const a of [$("top-home"), $("foot-home")]) { a.href = home; fill(a, chevron(), "Home"); }
   const r = m?.normal && m.pesos / m.normal, late = m && noStatement(until);
-  words.append(node("h1", !m ? "What is fixed, and what is coming." : late ? `No new card statement since ${when(until, { day: "numeric", month: "long" })}.`
+  const month = !m ? "What is fixed, and what is coming." : late ? `No new card statement since ${date(until)}.`
     : !r ? `${peso(m.pesos)} spent ${inMonth(m)}.` : m.whole ? `${long(m)} cost ${r > 1.1 ? "more than" : r < .9 ? "less than" : "about as much as"} a normal month.`
-    : `${long(m)} started ${r > 1.1 ? "dearer than" : r < .9 ? "cheaper than" : "like"} a normal month.`));
-  if (r && !late) words.append(node("p", `${peso(m.pesos)} from ${span(m.first, m.last, false)}, ${thanNormal(m)}.`));
-  inner.append(words);
-  fill("scene", sky(), inner);
+    : `${long(m)} started ${r > 1.1 ? "dearer than" : r < .9 ? "cheaper than" : "like"} a normal month.`;
+  if (forecast) {
+    const { low } = forecast, paid = nextIncome();
+    fill(words, node("h1", low[1] < 0 ? `The cash runs out on ${date(low[0])}.` : `${peso(low[1])} free to spend.`),
+      node("p", low[1] < 0 ? `It gets to ${peso(low[1])} with what is known already.` : `After bills, instalments and groceries. The cash is lowest on ${date(low[0])}${paid ? `, before ${paid[0].toLowerCase()} on ${date(paid[1])}` : ""}.`),
+      late ? node("p", month) : "");
+  } else fill(words, node("h1", month), r && !late ? node("p", `${peso(m.pesos)} from ${span(m.first, m.last, false)}, ${thanNormal(m)}.`) : "");
+  $("scene").replaceChildren(sky(), $("inner"));
+}
+// What comes in after the lowest point, and when
+function nextIncome() {
+  const p = forecast.points.find(p => p[0] >= forecast.low[0] && p[2].some(i => i[1] > 0));
+  return p && [p[2].find(i => i[1] > 0)[0], p[0]];
 }
 
 // With a forecast this is its first month, and without one only what is known.
@@ -278,21 +380,22 @@ function drawSoon() {
   const items = soon(), dayless = costs.filter(c => !c.day).map(c => c.what);
   $("soon-card").hidden = !items.length;
   $("soon-fig").textContent = peso(sum(items.map(i => i.pesos ?? 0)));
-  $("soon-note").textContent = forecast ? `The same as in the cash below.${items.some(about) ? " \u201cAbout\u201d is a guess from what normally comes." : ""}` : `Only what is known already.${items.some(i => i.kind === "instalments") && !instalments.known ? " Some instalments may have ended." : ""}${dayless.length ? ` Without ${list(dayless)}, which ${dayless.length > 1 ? "have" : "has"} no fixed day.` : ""}`;
+  $("soon-note").textContent = forecast ? `The cash ahead already has all of this taken off.${items.some(about) ? " \u201cAbout\u201d is a guess from what normally comes." : ""}` : `Only what is known already.${items.some(i => i.kind === "instalments") && !instalments.known ? " Some instalments may have ended." : ""}${dayless.length ? ` Without ${list(dayless)}, which ${dayless.length > 1 ? "have" : "has"} no fixed day.` : ""}`;
   fill("soon", ...items.map(i => {
     const wait = (Date.parse(i.day) - Date.parse(TODAY)) / DAY, isBill = ["bill", "expected"].includes(i.kind), link = isBill && service(i.what), plan = ["instalments", "card"].includes(i.kind);
     const li = node("li"), row = node(link ? "a" : plan ? "button" : "div", null, "row", link ? { href: link.url } : plan ? { type: "button" } : {}), text = node("span");
     text.append(node("b", i.what), node("span", i.parts?.length ? `${weekday(i.day)}. Mostly ${list(i.parts.filter(([, pesos]) => pesos > i.pesos * .05).map(([name, pesos]) => `${name.toLowerCase()} ${peso(pesos)}`))}.` : plan ? `About ${dayName(i.day)}, on the card.` : i.weekly ? "Every week." : i.kind === "expected" ? `Due about ${weekday(i.day)}. Not here yet.` : `${weekday(i.day)}. ${inDays(wait)}`, "soft"));
     row.append(icon(plan ? "card" : isBill ? /^OSE /.test(i.what) ? "drop" : /^UTE /.test(i.what) ? "bolt" : "bill" : "date", "badge"), text, node("b", `${about(i) ? "about " : ""}${amount(i)}`), link || plan ? chevron() : "");
-    if (plan) row.onclick = () => $("plans-card").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+    if (plan) row.onclick = () => showCard("plans-card");
     li.append(row);
     return li;
   }));
 }
 
 function drawMonth() {
-  $("pager").style.visibility = $("month-card").hidden = $("groups-card").hidden = $("numbers").hidden = false;
-  if (!months.length) { $("pager").style.visibility = "hidden"; $("month-card").hidden = $("groups-card").hidden = $("numbers").hidden = true; return; }
+  $("pager").hidden = $("month-card").hidden = $("groups-card").hidden = $("numbers").hidden = !months.length;
+  $("pace-card").hidden = true;
+  if (!months.length) return;
   const m = months[state.at], mine = inside(m), big = mine.filter(l => l.kind === "big").sort((a, b) => b.pesos - a.pesos);
   $("period").textContent = monthName(m.month);
   $("earlier").disabled = !state.at;
@@ -311,7 +414,34 @@ function drawMonth() {
   $("since").onclick = () => openSheet("#since");
 
   state.by === "month" ? drawMonths(m, mine) : drawWeeks(m);
+  drawPace(m);
   drawGroups(m, mine);
+}
+// The month day by day, next to the middle one of the full months on the same day. That is also how money.py does it.
+function drawPace(m) {
+  if (!m.normal) return;
+  $("pace-card").hidden = false;
+  const full = months.filter(x => x.whole), upTo = (x, day) => total(lines.filter(l => l.day.slice(0, 7) === x.month && +l.day.slice(8) <= day && l.day <= x.last));
+  const days = new Date(Date.UTC(+m.month.slice(0, 4), +m.month.slice(5), 0)).getUTCDate(), end = m.whole ? days : +m.last.slice(8);
+  const mine = Array.from({ length: end }, (_, i) => upTo(m, i + 1)), usual = Array.from({ length: days }, (_, i) => median(full.map(x => upTo(x, i + 1 === days ? 31 : i + 1))));
+  const more = mine.at(-1) - m.normal;
+  $("pace-title").textContent = `${long(m)} against a normal month`;
+  fill("pace-fig", peso(Math.abs(more)), node("small", `${more > 0 ? "more" : "less"} ${m.whole ? "in the end" : `by ${dayName(m.last)}`}`));
+  // The day with the biggest step says more than the sum
+  const steps = mine.map((v, i) => v - (mine[i - 1] ?? 0)), top = steps.indexOf(Math.max(...steps)), why = lines.filter(l => l.day === `${m.month}-${String(top + 1).padStart(2, "0")}`).sort((a, b) => b.pesos - a.pesos)[0];
+  $("pace-note").textContent = `${m.whole ? "" : `A normal month gets to ${peso(usual.at(-1))}. `}The dearest day was ${weekday(why.day)}, with ${peso(steps[top])}${why.pesos > steps[top] / 2 ? `, mostly ${why.what}` : ""}.`;
+  const el = $("pace"), W = el.clientWidth, PW = W - R, T = 22, H = 130, x = i => i / (days - 1) * PW;
+  const { y, out: rows } = grid(Math.max(...[...mine, ...usual].map(cash)), PW, T, H), path = l => l.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(Math.max(0, cash(v))).toFixed(1)}`).join("");
+  let out = rows + `<path d="${path(usual)}" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="6 4"/><path d="${path(mine)}" fill="none" stroke="var(--people)" stroke-width="2" stroke-linejoin="round"/><circle cx="${x(end - 1)}" cy="${y(Math.max(0, cash(mine.at(-1))))}" r="5" fill="var(--people)" stroke="var(--card)" stroke-width="2"/><line class="at" visibility="hidden" y1="${T}" y2="${T + H}" stroke="var(--ink)" stroke-opacity=".5"/>`;
+  for (const d of [1, 8, 15, 22, days]) out += `<text x="${x(d - 1)}" y="${T + H + 18}" text-anchor="${d === 1 ? "start" : d === days ? "end" : "middle"}">${d}</text>`;
+  el.innerHTML = svg(W, T + H + 24, `Spent by day of ${monthName(m.month)}, in ${unit()}`, out);
+  const mark = el.querySelector(".at"), says = i => `${i < end ? peso(mine[i]) : "Not known yet"}, normally ${peso(usual[i])}`;
+  scrub(el, days, PW, {
+    label: "Spent by day of the month", text: i => `${i + 1} ${long(m)}, ${says(i)}`,
+    show: i => { mark.setAttribute("visibility", "visible"); mark.setAttribute("x1", x(i)); mark.setAttribute("x2", x(i)); bubble(el, x(i), i < end ? peso(mine[i]) : "Not known yet", `up to ${i + 1} ${short(m)}, normally ${peso(usual[i])}`); },
+    hide: () => { mark.setAttribute("visibility", "hidden"); bubble(el); },
+  });
+  legend("pace-legend", [["people", long(m)], ["", "A normal month", "dash"]]);
 }
 // Up to twelve months around the one that is shown
 function around() {
@@ -404,12 +534,11 @@ function drawPlans() {
 function drawBalance() {
   $("balance-card").hidden = !forecast;
   if (!forecast) return;
-  const { from, now, low, lows, without, other } = forecast, far = +document.querySelector("[name=far]:checked").value, ends = new Date(TODAY.slice(0, 7) + "-01T00:00Z");
+  const { from, now, low, lows, without, other } = forecast, paid = nextIncome(), far = +document.querySelector("[name=far]:checked").value, ends = new Date(TODAY.slice(0, 7) + "-01T00:00Z");
   ends.setUTCMonth(ends.getUTCMonth() + far, 0);
   const end = ends.toISOString().slice(0, 10), points = forecast.points.filter(p => p[0] <= end), el = $("balance"), date = d => when(d, { day: "numeric", month: "short" });
-  const income = forecast.points.find(p => p[0] >= low[0] && p[2].some(i => i[1] > 0));
-  fill("balance-fig", peso(Math.max(0, low[1])), node("small", "free to spend"));
-  $("balance-note").textContent = low[1] < 0 ? `The cash runs out: it gets to ${peso(low[1])} on ${date(low[0])}.` : `That is the lowest the cash gets, on ${date(low[0])}${income ? `, before ${income[2].find(i => i[1] > 0)[0].toLowerCase()} on ${date(income[0])}` : ""}. About ${peso(now)} is there now.`;
+  fill("balance-fig", peso(now), node("small", "there now"));
+  $("balance-note").textContent = `It gets lowest on ${date(low[0])}, at ${peso(low[1])}${paid ? `, before ${paid[0].toLowerCase()} on ${date(paid[1])}` : ""}. ${low[1] < 0 ? "So it runs out." : "That is what is free to spend."}`;
   if (account?.low) $("balance-note").textContent += ` ${account.name} isn't in this, and it is low: it has ${peso(account.pesos)}, and paid ${peso(account.spent)} in the last 30 days.`;
   const steps = [[TODAY, now], ...points, [end, points.at(-1)?.[1] ?? now]], W = el.clientWidth, PW = W - R, T = 22, H = 150, at = d => (Date.parse(d) - Date.parse(TODAY)) / DAY, n = at(end) + 1, x = d => at(d) / (n - 1) * PW;
   const { y, out: lines } = grid(Math.max(...steps.map(s => cash(s[1]))), PW, T, H), deep = Math.max(0, y(Math.min(...steps.map(s => cash(s[1])))) - T - H);
@@ -425,7 +554,7 @@ function drawBalance() {
     show: i => { const s = known(i); mark.setAttribute("visibility", "visible"); mark.setAttribute("x1", i / (n - 1) * PW); mark.setAttribute("x2", i / (n - 1) * PW); bubble(el, i / (n - 1) * PW, peso(s[1]), `${date(day(i))}${s[2]?.length ? `, after ${list(s[2].map(p => p[0]))}` : ""}`); },
     hide: () => { mark.setAttribute("visibility", "hidden"); bubble(el); },
   });
-  $("balance-small").textContent = `From the accounts on ${dayName(from)}, with bills, groceries, instalments and what comes in or goes out every month. Nothing else that you buy is in it${other ? `, normally about ${peso(other)} a month without big purchases` : ""}.${without.length ? ` Without ${list(without)}, which ${without.length > 1 ? "have" : "has"} no amount yet.` : ""} Card purchases after ${dayName(until)} may be missing until the next statement.${account ? ` ${account.name} isn't in it. It had ${list(Object.entries(account.balances).filter(([, v]) => v).map(([c, v]) => `${{ EUR: "€", USD: "US$" }[c] ?? c}\u00a0${num(v)}`)) || "nothing"} on ${dayName(account.day)}, and its purchases are paid from there.` : ""}`;
+  $("balance-small").textContent = `From the accounts on ${dayName(from)}, with bills, groceries, instalments and what comes in or goes out every month. Nothing else that you buy is in it${other ? `, normally about ${peso(other)} a month without big purchases` : ""}.${without.length ? ` Without ${list(without)}, which ${without.length > 1 ? "have" : "has"} no amount yet.` : ""} Card purchases after ${dayName(until)} may be missing until the next statement.${account ? ` ${account.low ? `${account.name} had` : `${account.name} isn't in it. It had`} ${list(Object.entries(account.balances).filter(([, v]) => v).map(([c, v]) => `${{ EUR: "€", USD: "US$" }[c] ?? c}\u00a0${num(v)}`)) || "nothing"} on ${dayName(account.day)}, and its purchases are paid from there.` : ""}`;
   fill("lows", ...lows.map(([d, v]) => line(when(d, { day: "numeric", month: "short", year: "numeric" }), "", peso(v))));
   fill("steps", ...forecast.points.filter(p => p[0] <= shift(TODAY, 62)).flatMap(([d, , items]) => items.map(([name, v]) => line(name, date(d), `${v > 0 ? "+" : ""}${peso(v)}`))));
 }
@@ -491,6 +620,40 @@ function drawCompany() {
   fill("euros", ...[...exchanges].reverse().slice(0, 24).map(x => line(date(x.day), x.eur ? `${euro(x.eur)} at ${num(rate(x), 2)}` : "", peso(x.pesos))));
 }
 
+const KILO = { kg: " a kilo" };
+function drawSubs() {
+  const on = subscriptions.filter(s => s.next).sort((a, b) => a.next < b.next ? -1 : 1), rest = subscriptions.filter(s => !s.next).sort((a, b) => a.last < b.last ? 1 : -1), each = sum(on.map(s => s.pesos));
+  $("subs-card").hidden = !subscriptions.length;
+  $("subs-fig").hidden = !on.length;
+  fill("subs-fig", peso(each * 12), node("small", "a year"));
+  const up = on.filter(s => s.before && s.pesos > s.before), down = on.filter(s => s.before && s.pesos < s.before);
+  $("subs-note").textContent = !on.length ? "None that comes back every month." : `${peso(each)} a month for ${count(on.length, "subscription")}.${up.length ? ` ${list(up.map(s => s.what))} got dearer.` : ""}${down.length ? ` ${list(down.map(s => s.what))} got cheaper.` : ""}`;
+  fill("subs", ...on.map(s => { const p = line(s.what, `next ${weekday(s.next)}${s.before ? `, was ${peso(s.before)}` : ""}`, peso(s.pesos)); p.lastChild.append(node("small", `${peso(s.pesos * 12)} a year`)); return p; }));
+  $("subs-old").hidden = !rest.length;
+  fill("subs-rest", ...rest.map(s => line(s.what, s.once ? `only on ${when(s.last, { day: "numeric", month: "short", year: "numeric" })} so far, maybe for a year` : `last on ${when(s.last, { day: "numeric", month: "short", year: "numeric" })}`, `${peso(s.pesos)}${s.once ? "" : " a month"}`)));
+}
+
+function drawTrips() {
+  $("trips-card").hidden = !trips.length;
+  fill("trips", ...trips.map((trip, n) => ({ trip, mine: lines.filter(l => l.trip === n) })).reverse().flatMap(({ trip, mine }) => {
+    const by = {}, all = total(mine), m = trip.from && months.find(x => x.whole && x.month === trip.from.slice(0, 7) && trip.until.startsWith(x.month)), inIt = m && total(mine.filter(l => l.day >= m.first && l.day <= m.last));
+    for (const l of mine) (by[l.group] ??= []).push(l);
+    const days = trip.from && (Date.parse(trip.until) - Date.parse(trip.from)) / DAY + 1, rows = Object.entries(by).sort((a, b) => total(b[1]) - total(a[1]));
+    return [
+      node("h3", trip.from ? trip.name ?? span(trip.from, trip.until) : "Paid for a trip to come"), node("p", peso(all), "fig"),
+      node("p", trip.from ? `${trip.name ? `${span(trip.from, trip.until)}. ` : ""}${count(days, "day")}, ${peso(all / days)} a day, with the travel that was paid before.${m?.normal ? ` Without it, ${long(m)} was ${versus((m.pesos - inIt) / m.normal)} a normal month.` : ""}` : `${capital(list(mine.map(l => `${l.what} on ${dayName(l.day)}`)))}.`, "soft"),
+      ...(trip.from ? rows.map(([group, l]) => {
+        const box = node("details", null, "spent"), head = node("summary"), bar = node("i"), shops = {};
+        bar.style.cssText = `width:${Math.max(0, total(l) / total(rows[0][1]) * 100)}%;background:var(--people)`;
+        for (const x of l) (shops[x.what] ??= []).push(x);
+        head.append(node("span", groupName(group)), node("span", peso(total(l))), chevron(), bar);
+        box.append(head, ...Object.entries(shops).sort((a, b) => total(b[1]) - total(a[1])).map(([what, x]) => line(what, x.length > 1 ? `${x.length} times` : dayName(x[0].day), peso(total(x)))));
+        return box;
+      }) : []),
+    ];
+  }));
+}
+
 function drawBig() {
   const top = lines.filter(l => l.kind !== "monthly" && l.pesos > 0).sort((a, b) => b.pesos - a.pesos).slice(0, 6);
   $("big-card").hidden = !months.length || !top.length;
@@ -506,12 +669,56 @@ function drawBig() {
   }));
 }
 
+// Groceries, delivery and eating out together: what one of them saves, another one can cost
+const MEALS = [["people", "Groceries"], ["once", "Delivery"], ["house", "Eating out"]];
+function drawEat() {
+  const of = (m, group) => total(inside(m).filter(l => l.group === group)), all = m => sum(FOOD.map(g => of(m, g))), shown = months.slice(-12), full = months.filter(m => m.whole), m = full.at(-1);
+  $("eat-card").hidden = !m || !full.some(all);
+  if ($("eat-card").hidden) return;
+  const usual = full.length > 2 ? median(full.map(all)) : null, part = (m, g) => `${num(of(m, g) / (all(m) || 1) * 100)}%`;
+  fill("eat-fig", peso(all(m)), node("small", `in ${long(m)}`));
+  $("eat-note").textContent = `${usual ? `${capital(versus(all(m) / usual))} a normal month, ${peso(usual)}. ` : ""}${capital(list(MEALS.map(([, text], k) => [text.toLowerCase(), FOOD[k]]).filter(([, g]) => of(m, g) > 0).map(([text, g]) => `${part(m, g)} was ${text}`)))}.`;
+  legend("eat-legend", [...MEALS, ...(usual ? [["", "A normal month", "dash"]] : [])]);
+  columns($("eat"), shown.map(m => ({ parts: MEALS.map(([name], k) => [name, Math.max(0, cash(of(m, FOOD[k])))]), faint: !m.whole, label: short(m), head: peso(all(m)), text: `${nameOf(m)}: ${MEALS.map(([, text], k) => `${text.toLowerCase()} ${num(Math.round(cash(of(m, FOOD[k]))))}`).join(", ")}` })), 130, `What food cost by month, in ${unit()}`, null, usual && cash(usual));
+  $("eat-small").textContent = `From the card, with ${list(["what a supermarket sells besides food", ...(trips.some(t => t.from) ? ["trips"] : [])])}.${apart.length ? ` ${capital(list(apart.map(g => groupName(g).toLowerCase())))} are only left out where there is a receipt.` : ""}${shown.some(m => !m.whole) ? " Paler: not a full month." : ""}`;
+}
+
+// Prices from a file that is made once a day. What was on offer yesterday says nothing today.
+function drawOffers() {
+  const old = PRICES && PRICES.day < shift(TODAY, -1), name = PRICES?.area;
+  $("offers-card").hidden = !PRICES;
+  $("dearer-card").hidden = !PRICES?.dearer;
+  if (!PRICES) return;
+  const { offers, off, dearer } = PRICES, part = v => `${num(v * 100)}%`;
+  $("offers-note").textContent = old ? `The newest prices are from ${weekday(PRICES.day)}, so nothing is known about today.` : `${offers.length ? "What you buy more often, at its lowest price in a month" : "Nothing that you buy often is at its lowest price in a month"}, in ${name}.${off.length ? ` ${list(off.map(([shop, r]) => `${shop} has nearly everything ${part(1 - r)} off`))}.` : ""}${PRICES.day < TODAY ? ` Prices of ${weekday(PRICES.day)}.` : ""}`;
+  fill("offers", ...(old ? [] : offers.slice(0, 10)).map(o => { const li = node("li"), row = node("div"), text = node("span"); text.append(node("b", o.what), node("span", `${o.shop}, normally ${peso(o.usual)}${o.buy ? `. If you buy ${o.buy}` : ""}`, "soft")); row.append(text, node("span", `${peso(o.pesos)}${KILO[o.per] ?? ""}`)); li.append(row); return li; }));
+  if (dearer) {
+    const { ratio, without, n, same } = dearer, more = r => `${num(Math.abs(r - 1) * 100, 1)}%`;
+    fill("dearer-fig", Math.abs(ratio - 1) < .005 ? "The same" : `${ratio > 1 ? "+" : "−"}${more(ratio)}`, node("small", "in half a year"));
+    $("dearer-note").textContent = `Prices without offers at ${PRICES.shop} in ${PRICES.place}, for ${n} products that are ${part(dearer.part)} of what you buy. ${capital(num(same))} cost the same as in ${when(dearer.since, { month: "long" })}.${Math.abs(ratio - without) >= .01 ? ` Without ${dearer.most} it's ${without >= 1 ? "+" : "−"}${more(without)}.` : ""}`;
+    fill("dearer", ...dearer.products.slice(0, 14).map(([what, a, b]) => line(what, `${peso(a)} before`, `${peso(b)}, ${b > a ? "+" : "−"}${num(Math.abs(b / a - 1) * 100)}%`)));
+  }
+}
+
+// What comes back on the receipts, and was last bought longer ago than it normally takes
+function drawNext() {
+  const bought = {}, apartFrom = new Set(["fees", "bottle deposits", "cigarettes"]);
+  for (const r of DATA.receipts) if (r.day >= shift(TODAY, -180)) for (const [group, name] of r.lines) if (group && !apartFrom.has(group)) (bought[name] ??= new Set()).add(r.day);
+  const due = Object.entries(bought).map(([name, on]) => {
+    const days = [...on].sort(), every = median(days.slice(1).map((d, i) => (Date.parse(d) - Date.parse(days[i])) / DAY)), ago = (Date.parse(TODAY) - Date.parse(days.at(-1))) / DAY;
+    return { name, n: days.length, every, ago, last: days.at(-1) };
+  }).filter(p => p.n > 2 && p.ago >= p.every - 2 && p.ago < Math.max(3 * p.every, 30)).sort((a, b) => b.n - a.n || b.ago / b.every - a.ago / a.every).slice(0, 12);
+  $("next-card").hidden = !due.length;
+  $("next-note").textContent = "A guess from how often it is on your receipts. What you bought without a receipt here isn't counted.";
+  fill("next", ...due.map(p => line(p.name, `every ${count(p.every, "day")}`, `${dayName(p.last)}`)));
+}
+
 // The receipts of the last three months. They are also card purchases, so they never count as spending here.
 function drawFood() {
   const all = DATA.receipts, from = shift(all.at(-1)?.day ?? TODAY, -91), mine = all.filter(r => r.day > from);
   $("food-card").hidden = !mine.length;
   if (!mine.length) return;
-  $("food-note").textContent = `${count(mine.length, "receipt")} since ${dayName(mine[0].day)}, ${peso(total(mine))} together.${months.length ? ` They are a part of the groceries above, not on top of them.${apart.length ? ` ${capital(list(apart.map(g => groupName(g).toLowerCase())))} from the receipts have their own group there.` : ""}` : ""}`;
+  $("food-note").textContent = `${count(mine.length, "receipt")} since ${dayName(mine[0].day)}, ${peso(total(mine))} together. Up and down is the last two months next to the four before.${months.length ? ` They are a part of the groceries above, not on top of them.${apart.length ? ` ${capital(list(apart.map(g => groupName(g).toLowerCase())))} from the receipts have their own group there.` : ""}` : ""}`;
   const groups = {}, often = {};
   for (const r of mine) for (const [group, name, pesos] of r.lines) {
     const product = (groups[group ?? "other"] ??= {})[name] ??= new Map();
@@ -519,12 +726,16 @@ function drawFood() {
     if (group && group !== "fees") often[name] = product;
   }
   const spent = on => sum([...on.values()]);
+  // What part of the receipts each group was, in the last two months and in the four before
+  const share = (group, a, b) => { const l = all.filter(r => r.day > a && r.day <= b), of = total(l); return l.length > 4 && of ? sum(l.flatMap(r => r.lines).filter(x => (x[0] ?? "other") === group).map(x => x[2])) / of : null; };
   const rows = Object.entries(groups).map(([name, products]) => ({ name, products: Object.entries(products).sort((a, b) => spent(b[1]) - spent(a[1])), pesos: sum(Object.values(products).map(spent)) })).sort((a, b) => b.pesos - a.pesos), whole = sum(rows.map(r => r.pesos));
   fill("food", ...rows.map(({ name, products, pesos }) => {
     const box = node("details", null, "spent"), head = node("summary"), money = node("span", peso(pesos)), bar = node("i");
     money.append(node("small", `${num(pesos / whole * 100)}%`));
     bar.style.cssText = `width:${Math.max(0, pesos / rows[0].pesos * 100)}%;background:var(--people)`;
-    head.append(node("span", groupName(name)), money, chevron(), bar);
+    const what = node("span", groupName(name)), was = share(name, shift(TODAY, -183), shift(TODAY, -61)), is = share(name, shift(TODAY, -61), TODAY);
+    if (was != null && is != null && Math.abs(is - was) >= .03) what.append(node("small", `${is > was ? "up" : "down"} from ${num(was * 100)}% to ${num(is * 100)}%`));
+    head.append(what, money, chevron(), bar);
     box.append(head, ...products.slice(0, 10).map(([what, on]) => line(what, on.size > 1 ? `${on.size} times` : "", peso(spent(on)))));
     if (products.length > 10) box.append(line(`${products.length - 10} more`, "", peso(sum(products.slice(10).map(p => spent(p[1]))))));
     return box;
@@ -613,14 +824,43 @@ function drawSheet(view, key) {
 }
 $("sheet-x").onclick = closeSheet;
 
+// ---------- Tabs. The address has the one that is shown, or a card in it. ----------
+const TABS = {
+  now: [drawBalance, drawSoon, drawDollar], spending: [drawMonth, drawFixed, drawPlans, drawSubs, drawTrips, drawBig, drawTables],
+  groceries: [drawEat, drawFood, drawOffers, drawNext, drawThere], company: [drawCompany],
+};
+const HAS = { now: forecast || DOLLAR || soon().length, spending: months.length || costs.length || bills.length, groceries: DATA.receipts.length || PRICES || lines.some(l => FOOD.includes(l.group)), company };
+// A chart is as wide as its card, so a tab can only be drawn when it can be seen
+function showTab(tab) {
+  state.tab = tab;
+  for (const name in TABS) $(`tab-${name}`).hidden = name !== tab;
+  for (const input of $("tabs").elements.tab) { input.checked = input.value === tab; input.parentNode.hidden = !HAS[input.value]; }
+  document.querySelector(".shell").classList.toggle("whole", tab !== "spending");
+  for (const draw of TABS[tab]) draw();
+}
+function showCard(id) {
+  history.replaceState(null, "", `#${id}`);
+  route();
+  $(id).scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
+}
+$("tabs").onchange = e => {
+  history.replaceState(null, "", `#${e.target.value}`);
+  route();
+  // The new tab starts at its top
+  const top = $("tabs").parentNode.getBoundingClientRect().top + scrollY;
+  if (scrollY > top) scrollTo(0, top);
+};
+
 function route() {
   const [view, ...rest] = location.hash.slice(1).split("/"), key = decodeURIComponent(rest.join("/"));
+  const sheets = ["group", "shop", "week", "since"].includes(view), tab = sheets ? "spending" : HAS[view] ? view : document.getElementById(view)?.closest(".tab")?.id.slice(4);
+  if (tab && tab !== state.tab && HAS[tab]) showTab(tab);
   const known = months.length && (view === "since" ? since.length : view === "week" ? /^\d{4}-\d\d-\d\d$/.test(key) : lines.some(l => l[{ group: "group", shop: "what" }[view]] === key));
   placeSheet();
-  $("sheet").hidden = !months.length;
+  $("sheet").hidden = !months.length || state.tab !== "spending";
   // On a wide screen the biggest group is open until something else is
   if (known) drawSheet(view, view === "since" ? null : key);
-  else if (months.length && wideScreen.matches) drawSheet("group", Object.entries(months[state.at].groups).sort((a, b) => b[1][0] - a[1][0])[0][0]);
+  else if (months.length && state.tab === "spending" && wideScreen.matches) drawSheet("group", Object.entries(months[state.at].groups).sort((a, b) => b[1][0] - a[1][0])[0][0]);
   showSheet(!!known, "over");
 }
 function go(at) {
@@ -629,7 +869,8 @@ function go(at) {
   route();
 }
 function drawAll() {
-  drawScene(); drawSoon(); drawMonth(); drawFixed(); drawPlans(); drawCompany(); drawBalance(); drawDollar(); drawBig(); drawFood(); drawThere(); drawTables();
+  drawScene();
+  showTab(HAS[state.tab] ? state.tab : Object.keys(TABS).find(tab => HAS[tab]) ?? "now");
   $("foot").textContent = `${months.length ? `The card is known from ${when(cardSince, { day: "numeric", month: "long", year: "numeric" })} to ${when(until, { day: "numeric", month: "long", year: "numeric" })}. ` : ""}${RATE ? `US dollars are at the rate of ${dayName(DATA.dollar.day)}, also for older months: US$\u00a01 is $\u00a0${num(RATE, 2)}. ` : ""}Updated ${DATA.made}.`;
   route();
 }
@@ -638,6 +879,8 @@ $("later-on").onclick = () => go(state.at + 1);
 $("balance-by").onchange = drawBalance;
 $("by").addEventListener("change", e => { state.by = e.target.value; drawMonth(); });
 drawAll();
+// The browser looked for the card of the address before it was there
+if (document.getElementById(location.hash.slice(1))?.matches(".card")) $(location.hash.slice(1)).scrollIntoView();
 </script>
 </body>
 </html>
