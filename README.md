@@ -79,7 +79,7 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      without, such as groceries: they count with their usual amount. `bills` are bills that will change: the `name` on
      the page, the new `pesos` and the `first` month it is due. That counts until a bill of that month or later comes.
      `card` are instalments that aren't on a statement yet: `pesos` a month, `of` how many, and the `first` month.
-   - `links`: the apps at the top. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
+   - `links`: the apps at the top, after which the page adds one for the money page. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
      `basket`, `wifi`, `bolt` or `globe`, or the path of a picture, such as `icons/films.png`. Git ignores `icons/`.
 3. Save your UTE login in the keychain. The user name is your cédula, or the RUT for a company, without dots or
    dashes. It asks for the password:

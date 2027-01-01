@@ -33,11 +33,12 @@
   .building .lit { fill: var(--lamp); }
   .building .glow { fill: url(#glow); opacity: calc(var(--star) * .55); }
 
-  .apps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 4px; margin: 12px 0 0; }
-  .apps a { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; font-size: 12px; line-height: 1.2; text-align: center; padding: 4px 0; border-radius: 14px; }
-  .apps .tile { width: 54px; height: 54px; border-radius: 14px; box-shadow: 0 0 0 1px var(--line); transition: transform .15s; }
+  /* One row however many there are */
+  .apps { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px 2px; margin: 12px 0 0; }
+  .apps a { display: flex; flex-direction: column; align-items: center; gap: 5px; text-decoration: none; font-size: 11px; line-height: 1.2; text-align: center; padding: 4px 0; border-radius: 12px; }
+  .apps .tile { width: 42px; height: 42px; border-radius: 11px; box-shadow: 0 0 0 1px var(--line); transition: transform .15s; }
   .apps a:active .tile { transform: scale(.94); }
-  .apps svg.tile { padding: 14px; color: #fff; background: linear-gradient(160deg, #42537f, #2b3860); }
+  .apps svg.tile { padding: 11px; color: #fff; background: linear-gradient(160deg, #42537f, #2b3860); }
   .later { text-align: center; margin: 8px 0 2px; }
 
   .look .date { display: flex; align-items: center; gap: 12px; }
@@ -166,8 +167,10 @@
     .facts { display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; }
     .wide { grid-column: 1 / -1; display: flex; flex-direction: row-reverse; justify-content: space-between; gap: 20px; }
     .homes-form { width: 380px; flex: none; }
-    .apps { grid-template-columns: repeat(8, 88px); margin: 0 0 0 -15px; }
-    .apps .tile { width: 58px; height: 58px; }
+    .apps { grid-auto-columns: 88px; margin: 0 0 0 -15px; }
+    .apps a { font-size: 12px; gap: 6px; }
+    .apps .tile { width: 58px; height: 58px; border-radius: 14px; }
+    .apps svg.tile { padding: 14px; }
     .later { text-align: left; margin: 10px 0 0; }
     .back-row .seg:not(.cash) { width: 360px; }
     .pager { min-width: 270px; }
@@ -511,7 +514,7 @@ function timeLabels(keys, byMonth, band, PW, W, y) {
 
 // ---------- The same for both homes, apart from the order ----------
 function drawTop() {
-  fill("apps", ...DATA.links.filter(l => l.url).map(l => {
+  fill("apps", ...[...DATA.links.filter(l => l.url), { name: "Money", icon: "bill", url: "money.html", note: "Spending and bills" }].map(l => {
     const a = node("a", null, null, { href: l.url, title: l.note });
     if (l.icon?.startsWith("data:")) a.append(node("img", null, "tile", { src: l.icon, alt: "" })); else a.append(icon(l.icon, "tile"));
     a.append(node("span", l.name));
