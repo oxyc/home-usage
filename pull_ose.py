@@ -40,19 +40,25 @@ CREATE TABLE IF NOT EXISTS water_cuts (
 
 
 def cuts(page):
-    """Yield the towns, the path,the start, the end, the area and the reason of each water cut on a page."""
+    """Yield the towns, the path, the start, the end, the area and the reason of each water cut on a page."""
     def text(part, notice):
         found = re.search(rf'field-{part}">.*?field-content">(.*?)</div>', notice, re.S)
         return " ".join(html.unescape(re.sub("<[^>]*>", " ", found[1])).split()) if found else ""
 
-    def time(word, notice):
-        utc = re.search(rf'{word}:</span>\s*<time datetime="([^"]+)"', notice)[1]
-        return datetime.fromisoformat(utc).astimezone(ZoneInfo("America/Montevideo")).strftime("%Y-%m-%dT%H:%M")
+    def time(before, notice):
+        found = re.search(rf'{before}\s*<time datetime="([^"]+)"', notice)
+        return found and datetime.fromisoformat(found[1]).astimezone(ZoneInfo("America/Montevideo")).strftime("%Y-%m-%dT%H:%M")
 
     for notice in page.split("views-field-title")[1:]:
-        town = html.unescape(re.search(r"Localidad:</span>([^<]*)", notice)[1]).strip()
+        # There can be several, and some have a zone behind the name: PIRIAPOLIS (ZB)
+        towns = html.unescape(re.search(r"Localidad:</span>([^<]*)", notice)[1])
+        towns = re.sub(r" \([^)]*\)", "", towns).strip().split(", ")
         path = re.search(r'href="/interrupciones/([^"]+)"', notice)[1]
-        yield town, path, time("Desde", notice), time("Hasta", notice), text("zonaafectada", notice), text("motivo", notice)
+        # A few have no start. Those were published when the water was already off.
+        since = time("Desde:</span>", notice) or time('publicación: </span><span class="field-content">', notice)
+        until = time("Hasta:</span>", notice)
+        if since and until:
+            yield towns, path, since, until, text("zonaafectada", notice), text("motivo", notice)
 
 
 def pull_cuts(db, home, department, town):
@@ -63,8 +69,7 @@ def pull_cuts(db, home, department, town):
             found = list(cuts(answer.read().decode()))
         if not found:
             raise SystemExit(f"No water cuts at all in {department}. OSE may have changed its page, {CUTS}/{kind}.")
-        # A notice can be for several towns, with commas in between
-        mine = [(home, path, kind == "programados", *rest) for towns, path, *rest in found if town in towns.split(", ")]
+        mine = [(home, path, kind == "programados", *rest) for towns, path, *rest in found if town in towns]
         with db:
             db.executemany("INSERT OR REPLACE INTO water_cuts VALUES (?, ?, ?, ?, ?, ?, ?)", mine)
 
