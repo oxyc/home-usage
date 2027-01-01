@@ -204,7 +204,7 @@ def main():
     spent = money.build(
         card, db.execute("SELECT place, due, pesos FROM bills").fetchall(),
         db.execute("SELECT place, due, pesos, paid FROM water_bills").fetchall() if has_water else [],
-        accounts, config, dollar and dollar["pesos"], today,
+        accounts, config, dollar and dollar["pesos"], today, receipts,
     )
     made = datetime.now().strftime("%-d %b %Y, %H:%M")
     data = {

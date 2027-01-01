@@ -221,7 +221,7 @@ const DATA = /*DATA*/null;
 
 // ---------- Only this page. money.py did the arithmetic. ----------
 const DOLLAR = DATA.dollar?.days && DATA.dollar;
-const { until, lines, months, normal, bills, instalments, costs, company, forecast, account } = DATA.money;
+const { until, lines, months, normal, bills, instalments, costs, company, forecast, account, apart } = DATA.money;
 // at is the month that is shown
 const state = { at: months.length - 1, by: "month", all: false };
 const color = l => ({ monthly: "house", big: "once" })[l.kind] ?? "people";
@@ -262,17 +262,19 @@ function drawScene() {
   fill("scene", sky(), inner);
 }
 
-// Only what is known: nothing is added for what usually comes
+// With a forecast this is its first month, and without one only what is known.
+// About: bills that aren't here yet, and a card with groceries that nobody bought yet
+const about = i => i.kind === "expected" || i.parts?.some(([name]) => name === "Groceries");
 function drawSoon() {
   const items = soon(), dayless = costs.filter(c => !c.day).map(c => c.what);
   $("soon-card").hidden = !items.length;
   $("soon-fig").textContent = peso(sum(items.map(i => i.pesos ?? 0)));
-  $("soon-note").textContent = `Only what is known already.${items.some(i => i.kind === "instalments") && !instalments.known ? " Some instalments may have ended." : ""}${dayless.length ? ` Without ${list(dayless)}, which ${dayless.length > 1 ? "have" : "has"} no fixed day.` : ""}`;
+  $("soon-note").textContent = forecast ? `The same as in the cash below.${items.some(about) ? " \u201cAbout\u201d is a guess from what normally comes." : ""}` : `Only what is known already.${items.some(i => i.kind === "instalments") && !instalments.known ? " Some instalments may have ended." : ""}${dayless.length ? ` Without ${list(dayless)}, which ${dayless.length > 1 ? "have" : "has"} no fixed day.` : ""}`;
   fill("soon", ...items.map(i => {
-    const wait = (Date.parse(i.day) - Date.parse(TODAY)) / DAY, link = i.kind === "bill" && service(i.what), plan = i.kind === "instalments";
+    const wait = (Date.parse(i.day) - Date.parse(TODAY)) / DAY, isBill = ["bill", "expected"].includes(i.kind), link = isBill && service(i.what), plan = ["instalments", "card"].includes(i.kind);
     const li = node("li"), row = node(link ? "a" : plan ? "button" : "div", null, "row", link ? { href: link.url } : plan ? { type: "button" } : {}), text = node("span");
-    text.append(node("b", i.what), node("span", plan ? `About ${dayName(i.day)}, on the card.` : `${weekday(i.day)}. ${inDays(wait)}`, "soft"));
-    row.append(icon(plan ? "card" : i.kind === "bill" ? /^OSE /.test(i.what) ? "drop" : /^UTE /.test(i.what) ? "bolt" : "bill" : "date", "badge"), text, node("b", amount(i)), link || plan ? chevron() : "");
+    text.append(node("b", i.what), node("span", i.parts?.length ? `${weekday(i.day)}. Mostly ${list(i.parts.filter(([, pesos]) => pesos > i.pesos * .05).map(([name, pesos]) => `${name.toLowerCase()} ${peso(pesos)}`))}.` : plan ? `About ${dayName(i.day)}, on the card.` : i.weekly ? "Every week." : i.kind === "expected" ? `Due about ${weekday(i.day)}. Not here yet.` : `${weekday(i.day)}. ${inDays(wait)}`, "soft"));
+    row.append(icon(plan ? "card" : isBill ? /^OSE /.test(i.what) ? "drop" : /^UTE /.test(i.what) ? "bolt" : "bill" : "date", "badge"), text, node("b", `${about(i) ? "about " : ""}${amount(i)}`), link || plan ? chevron() : "");
     if (plan) row.onclick = () => $("plans-card").scrollIntoView({ behavior: still.matches ? "auto" : "smooth" });
     li.append(row);
     return li;
@@ -499,7 +501,7 @@ function drawFood() {
   const all = DATA.receipts, from = shift(all.at(-1)?.day ?? TODAY, -91), mine = all.filter(r => r.day > from);
   $("food-card").hidden = !mine.length;
   if (!mine.length) return;
-  $("food-note").textContent = `${count(mine.length, "receipt")} since ${dayName(mine[0].day)}, ${peso(total(mine))} together.${months.length ? " They are a part of the groceries above, not on top of them." : ""}`;
+  $("food-note").textContent = `${count(mine.length, "receipt")} since ${dayName(mine[0].day)}, ${peso(total(mine))} together.${months.length ? ` They are a part of the groceries above, not on top of them.${apart.length ? ` ${capital(list(apart.map(g => groupName(g).toLowerCase())))} from the receipts have their own group there.` : ""}` : ""}`;
   const groups = {}, often = {};
   for (const r of mine) for (const [group, name, pesos] of r.lines) {
     const product = (groups[group ?? "other"] ??= {})[name] ??= new Map();
@@ -521,7 +523,7 @@ function drawFood() {
   $("often-title").hidden = !top.length;
   fill("often", ...top.map(([name, on]) => { const li = node("li"), row = node("div"), text = node("span"); text.append(node("b", name), node("span", `On ${on.size} of ${mine.length}`, "soft")); row.append(text, node("span", `about ${peso(median([...on.values()]))}`)); li.append(row); return li; }));
   const app = service("gondola");
-  fill("food-small", "The receipts don't say how many or how much of each, so this can't tell if a price went up. ", app ? node("a", `Open ${app.name}`, null, { href: app.url }) : null);
+  fill("food-small", app ? node("a", `Open ${app.name}`, null, { href: app.url }) : null);
 }
 
 function drawTables() {
@@ -535,6 +537,8 @@ function drawTables() {
 
 // ---------- The sheet: a group, a shop, a week, or what came since the newest statement ----------
 const buyLine = (l, name) => line(name ? l.what : weekday(l.day), [name && weekday(l.day), l.part && `${l.part[0]} of ${l.part[1]}`, l.usd && `US$ ${num(l.usd, 2)}`, l.eur && `€ ${num(l.eur, 2)}`, l.account].filter(Boolean).join(", "), peso(l.pesos));
+// A purchase that a receipt splits over some groups is one visit
+const visits = l => l.filter(x => !x.split).length;
 function drawSheet(view, key) {
   const m = months[state.at], ofMonth = view === "group" || view === "shop";
   const match = { group: l => l.group === key, shop: l => l.what === key }[view];
@@ -547,9 +551,9 @@ function drawSheet(view, key) {
   $("sheet-up").disabled = !group;
   $("sheet-up").setAttribute("aria-label", group ? `Back to ${groupName(group)}` : "Back");
   $("sheet-up").onclick = () => openSheet(`#group/${encodeURIComponent(group)}`, true);
-  fill("sheet-figs", fig(peso(total(mine)), mine.length > 1 ? view === "shop" ? `${mine.length} times` : count(mine.length, "payment") : ""));
+  fill("sheet-figs", fig(peso(total(mine)), view === "shop" ? visits(mine) > 1 ? `${visits(mine)} times` : "" : mine.length > 1 ? count(mine.length, "payment") : ""));
   const usual = view === "week" && usualWeek(weeksUntil(until, 13));
-  $("sheet-note").textContent = view === "group" && m.groups[key] ? gap(total(mine), m.groups[key][1], m.whole) : view === "shop" ? `${peso(total(all.filter(l => l.day <= until)))} since ${dayName(all[0].day)} ${all[0].day.slice(0, 4)}, ${count(all.filter(l => l.day <= until).length, "time")}.`
+  $("sheet-note").textContent = view === "group" && m.groups[key] ? gap(total(mine), m.groups[key][1], m.whole) : view === "shop" ? `${peso(total(all.filter(l => l.day <= until)))} since ${dayName(all[0].day)} ${all[0].day.slice(0, 4)}, ${count(visits(all.filter(l => l.day <= until)), "time")}.`
     : view === "week" ? usual && last <= until ? `${capital(versus(total(mine) / usual))} a normal week.` : "" : view === "since" ? `Only what came by email${account ? ` or from ${account.name}` : ""}. Purchases are missing until the next statement.` : "";
 
   $("sheet-chart").hidden = !ofMonth;

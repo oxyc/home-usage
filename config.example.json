@@ -24,6 +24,7 @@
     "bills": [{"name": "UTE Beach house", "pesos": 3900, "first": "2027-02"}],
     "card_day": 25, "groups": ["groceries"]
   },
+  "apart": ["pets"],
   "links": [
     {"name": "Home Assistant", "icon": "home", "url": "https://ha.example.com", "note": "Lights and sensors"},
     {"name": "UTE", "icon": "bolt", "url": "https://portal.ute.com.uy/clientes/tramites-y-servicios/servicios-en-linea", "note": "Bills and tariff"},

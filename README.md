@@ -25,7 +25,7 @@ It has one page per home, with a switch between them, and opens on the one you u
 
 The page about money is for everything that you pay, in both homes together. It shows:
 
-- What is known to be paid in the next 30 days
+- What is to pay in the next 30 days: the bills that came, and with a forecast also those that normally come
 - Each month against a normal one: what comes by itself, what is bought day to day, and single big purchases
 - Where it went, by group, by shop and down to every purchase, and how far each group is from normal
 - The cash of the next 12 months if you buy nothing that wasn't planned. Its lowest point is what is free to spend
@@ -79,6 +79,8 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      without, such as groceries: they count with their usual amount. `bills` are bills that will change: the `name` on
      the page, the new `pesos` and the `first` month it is due. That counts until a bill of that month or later comes.
      `card` are instalments that aren't on a statement yet: `pesos` a month, `of` how many, and the `first` month.
+   - `apart`: groups of `groceries.json` that aren't groceries for you, such as `["pets"]`. A receipt with the same pesos as a
+     purchase moves them to their own group in the spending. Optional.
    - `links`: the apps at the top, after which the page adds one for the money page. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
      `basket`, `wifi`, `bolt` or `globe`, or the path of a picture, such as `icons/films.png`. Git ignores `icons/`.
 3. Save your UTE login in the keychain. The user name is your cédula, or the RUT for a company, without dots or
@@ -105,7 +107,7 @@ sqlite3 usage.db "INSERT OR REPLACE INTO internet VALUES ('2026-12-31', 12.5, 1.
 ```
 
 Groceries come from `groceries.json`, a list of receipts with the oldest first. Without the file the pages don't show
-them. Each line has a group, a product and its pesos. The group can be any word, `fees` for delivery, or `null`:
+them. Each line has a group, a product and its pesos. The group can be any words, `fees` for delivery, or `null`:
 
 ```json
 [{"day": "2026-12-31", "pesos": 350, "lines": [["dairy", "Milk", 200], ["fees", "Delivery", 150]]}]
