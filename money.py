@@ -160,17 +160,25 @@ def own_costs(fixed, rate):
     """Return the monthly costs of config.json in pesos, or without pesos if there is no rate for the dollar."""
     return [
         {"what": cost["name"], "pesos": cost["pesos"] if "pesos" in cost else rate and round(cost["usd"] * rate, 2)}
-        | {key: cost[key] for key in ("usd", "day", "until") if key in cost}
+        | {key: cost[key] for key in ("usd", "day", "until", "months") if key in cost}
         for cost in fixed
     ]
 
 
-def has_left(bill, payments):
-    """Tell if a bill was paid from a bank account. The same amount can come every month, so the day has to fit too."""
-    return any(
-        paid["what"] == bill["what"] and abs(paid["pesos"] - bill["pesos"]) < 1
-        and shift(bill["day"], -25) <= paid["day"] <= shift(bill["day"], 10) for paid in payments
-    )
+def settled(bills, payments):
+    """Return the bills that left a bank account, each as (name, due day): the day it was paid.
+
+    The same amount can come every month, so each payment settles one bill, the oldest one that it fits.
+    """
+    open_bills, found = sorted(bills, key=lambda bill: bill["day"]), {}
+    for paid in sorted((paid for paid in payments if "pesos" in paid), key=lambda paid: paid["day"]):
+        for bill in open_bills:
+            key = bill["what"], bill["day"]
+            if (key not in found and paid["what"] == bill["what"] and abs(paid["pesos"] - bill["pesos"]) < 1
+                    and shift(bill["day"], -25) <= paid["day"] <= shift(bill["day"], 20)):
+                found[key] = paid["day"]
+                break
+    return found
 
 
 def payments(accounts):
@@ -184,7 +192,12 @@ def unpaid(lines, is_paid, today):
     ]
 
 
-def read_company(name, bills, accounts, is_paid, today):
+def was_paid(cost, day, payments):
+    """Tell if a fixed cost of a day left a bank account around that day. Some go out a few days early."""
+    return any(paid["what"] == cost["what"] and shift(day, -10) <= paid["day"] <= shift(day, 10) for paid in payments)
+
+
+def read_company(name, bills, accounts, expected, is_paid, today):
     """Return what a company of the people here pays. It has its own money, so it never counts as their spending.
 
     Without its bank account only its bills are known, by the day they are due.
@@ -209,18 +222,103 @@ def read_company(name, bills, accounts, is_paid, today):
         "name": name, "until": until, "costs": costs, "months": months, "normal": median(full) if len(full) >= ENOUGH else None,
         "kinds": sorted(({"what": what, "pesos": median(cost["pesos"] for cost in mine[-6:]), "n": len(mine), "last": mine[-1]["day"]}
                          for what, mine in found.items() if mine[-1]["day"] > shift(until, -365)), key=lambda kind: -kind["pesos"]),
-        "exchanges": account.get("exchanges", []), "coming": unpaid(bills, is_paid, today),
+        "exchanges": account.get("exchanges", []), "coming": unpaid(bills, is_paid, today), "balance": account.get("balance"),
+        "expected": [cost for cost in expected if today <= cost["day"] <= shift(today, 365)],
     }
 
 
-def read_coming(lines, is_paid, costs, dates, plans, until, today):
+def read_forecast(lines, bills, months, plans, costs, dates, accounts, paid, left_on, plan, rate, until, today):
+    """Return the cash after every known income and cost of the next 12 months. It needs a balance and the card.
+
+    It has no purchases that nobody planned, so its lowest point is what is free for them.
+    """
+    balance = accounts.get("balance")
+    if not plan or not balance or not rate or not months:
+        return None
+    start, left, events = balance["day"], payments(accounts), []
+    cash = balance.get("pesos", 0) + balance.get("usd", 0) * rate
+    names, ahead = [start[:7]], [today[:7]]
+    while len(ahead) < 12:
+        ahead.append(next_month(ahead[-1]))
+    while names[-1] < ahead[-1]:
+        names.append(next_month(names[-1]))
+    on = lambda month, day: min(f"{month}-{day:02}", month_end(month))
+    apart = lambda first, last: 12 * (int(last[:4]) - int(first[:4])) + int(last[5:7]) - int(first[5:7])
+
+    # Bills as they came, and the newest prices where none came yet, on the day that they are usually paid. A bill that
+    # wasn't paid before the balance is still to pay.
+    for bill in bills:
+        mine = [line for line in lines if line["what"] == bill["what"]] if bill["group"] == "bills" else []
+        early = [(date.fromisoformat(due) - date.fromisoformat(day)).days for (what, due), day in left_on.items() if what == bill["what"]]
+        for month in names if mine else ():
+            known = [line for line in mine if line["day"][:7] == month] or [
+                {"day": on(month, round(median(int(line["day"][8:]) for line in mine[-6:]))), "pesos": median(line["pesos"] for line in mine[-3:])}
+            ]
+            for line in known:
+                if (bill["what"], line["day"]) not in paid:
+                    day = shift(line["day"], -round(median(early))) if early else line["day"]
+                    events.append((day if day > start else max(line["day"], shift(start, 1)), bill["what"], -line["pesos"]))
+    for sign, rows in ((-1, costs), (-1, own_costs(plan.get("transfers", []), rate)), (1, own_costs(plan.get("income", []), rate))):
+        for cost in rows:
+            # Without a day it is something small that comes every week
+            days = [cost["day"]] if "day" in cost else [7, 14, 21, 28]
+            for month in names:
+                other = cost.get("months", {}).get(month)
+                pesos = cost["pesos"] if other is None else other * (rate if "usd" in cost else 1)
+                for day in (on(month, day) for day in days):
+                    if day > start and month <= cost.get("until", month) and not was_paid(cost, day, left):
+                        events.append((day, cost["what"], sign * pesos / len(days)))
+    events += [(item["due"], item["name"], -item["pesos"]) for item in dates if item["due"] > start and item.get("pesos")]
+
+    # The card: the newest statement as it is, and after it the instalments, the subscriptions and the usual groceries
+    daily, full = plan.get("groups", []), [month for month in months if month["whole"]][-6:]
+    usual = sum(median(month["groups"].get(group, (0,))[0] for month in full) for group in daily) if full else 0
+    monthly = sum(bill["pesos"] for bill in bills if bill["group"] == "subscriptions")
+    card, newest = [line for line in lines if line["group"] != "bills"], until[:7]
+    closed = max((line["day"] for line in card if "instalment" in line and line["day"] < until), default=shift(until, -30))
+    for month in names:
+        day, parts = on(month, plan.get("card_day", 25)), []
+        back = apart(newest, month) - 1
+        if month == newest:
+            parts = [("Card", sum(line["pesos"] for line in card if closed < line["day"] <= until))]
+        elif month > newest:
+            new = [line for line in card if line["day"] > until and not back]
+            bought = sum(line["pesos"] for line in new if line["group"] in daily)
+            extra = [(one["name"], one["pesos"]) for one in plan.get("card", []) if newest < one["first"] and 0 <= apart(one["first"], month) < one["of"]]
+            parts = [
+                ("Instalments", (plans["ahead"][back] if back < len(plans["ahead"]) else 0) + sum(pesos for _, pesos in extra)),
+                ("Groceries", max(usual, bought)), ("Subscriptions", monthly),
+                ("Bought by card already", sum(line["pesos"] for line in new if line["group"] not in (*daily, *MONTHLY))),
+            ]
+        if day > start:
+            events += [(day, what, -pesos) for what, pesos in parts if pesos]
+
+    points = []
+    for day in sorted({day for day, _, _ in events}):
+        items = [(what, round(pesos)) for when, what, pesos in events if when == day]
+        cash += sum(pesos for when, _, pesos in events if when == day)
+        points.append([day, round(cash), items])
+    before = [point for point in points if point[0] <= today]
+    now = before[-1][1] if before else round(balance.get("pesos", 0) + balance.get("usd", 0) * rate)
+    after = [point for point in points if point[0] > today]
+    lowest = lambda rows: min(rows, key=lambda row: row[1])[:2]
+    other = [sum(line["pesos"] for line in lines if month["first"] <= line["day"] <= month["last"] and not line.get("kind") and line["group"] not in daily) for month in full]
+    return {
+        "from": start, "now": now, "points": after, "end": month_end(names[-1]), "low": lowest([[today, now], *after]),
+        "lows": [lowest(rows) for month in ahead if (rows := [point for point in after if point[0][:7] == month])],
+        "without": [item["name"] for item in dates if today <= item["due"] <= month_end(names[-1]) and not item.get("pesos")],
+        "other": round(median(other)) if len(other) >= ENOUGH else None,
+    }
+
+
+def read_coming(lines, is_paid, costs, dates, plans, payments, until, today):
     """Return what is known to be paid in the next days. Nothing here is a guess."""
     last = shift(today, AHEAD)
     coming = unpaid(lines, is_paid, today)
     for cost in costs:
         for month in (today[:7], next_month(today[:7])) if "day" in cost else ():
             day = min(f"{month}-{cost['day']:02}", month_end(month))
-            if today <= day <= last and month <= cost.get("until", month):
+            if today <= day <= last and month <= cost.get("until", month) and not was_paid(cost, day, payments):
                 coming.append({**cost, "day": day, "kind": "fixed"})
     coming += [
         {"day": item["due"], "what": item["name"], "pesos": item.get("pesos"), "kind": "date"}
@@ -248,17 +346,21 @@ def build(money, electricity, water, accounts, config, rate, today):
     months, normal = read_months(lines, until) if spends else ([], None)
     plans = instalments(lines, until)
     costs = own_costs(config.get("fixed", []), rate)
-    water_paid, left = {(f"OSE {home}", due) for home, due, _, paid in water if paid}, payments(accounts)
+    left, bills, dates = payments(accounts), usual_bills(lines, until), config.get("dates", [])
+    left_on = settled([line for line in everything if line["group"] == "bills"], left)
+    paid = {(f"OSE {home}", due) for home, due, _, done in water if done} | set(left_on)
+    expected = [cost | {"day": item["due"]} for item in company.get("expected", []) for cost in own_costs([item], rate)]
 
     def is_paid(bill):
-        return (bill["what"], bill["day"]) in water_paid or has_left(bill, left)
+        return (bill["what"], bill["day"]) in paid
 
     return {
         "until": until, "today": today, "lines": lines, "months": months, "normal": normal and round(normal, 2),
-        "bills": usual_bills(lines, until), "instalments": plans,
+        "bills": bills, "instalments": plans,
         "costs": [cost for cost in costs if today[:7] <= cost.get("until", today[:7])],
-        "coming": read_coming(lines, is_paid, costs, config.get("dates", []), plans, until, today),
-        "company": read_company(company.get("name", "Company"), theirs, accounts, is_paid, today) if company else None,
+        "coming": read_coming(lines, is_paid, costs, dates, plans, left, until, today),
+        "forecast": read_forecast(lines, bills, months, plans, costs, dates, accounts, paid, left_on, config.get("forecast"), rate, until, today),
+        "company": read_company(company.get("name", "Company"), theirs, accounts, expected, is_paid, today) if company else None,
     }
 
 
@@ -303,5 +405,5 @@ def summary(money, receipts, today):
         "normal": money["normal"], "groups": groups[:5],
         "change": month and change(month), "coming": money["coming"],
         "company": money["company"]["coming"] if money["company"] else [],
-        "groceries": groceries(receipts, today),
+        "groceries": groceries(receipts, today), "low": money["forecast"] and money["forecast"]["low"],
     }

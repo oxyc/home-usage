@@ -217,10 +217,10 @@ def main():
             place: {
                 **home(db, place, usage[place], lived[place], before.get(place)),
                 # The due days of the bills that left a bank account already
-                "settled": [
-                    due for due, pesos in db.execute("SELECT due, pesos FROM bills WHERE place = ? AND due >= ?", (place, today))
-                    if money.has_left({"what": f"UTE {place}", "day": due, "pesos": pesos}, money.payments(accounts))
-                ],
+                "settled": sorted(due for _, due in money.settled([
+                    {"what": f"UTE {place}", "day": due, "pesos": pesos}
+                    for due, pesos in db.execute("SELECT due, pesos FROM bills WHERE place = ?", (place,))
+                ], money.payments(accounts))),
                 "drawing": config.get("drawings", {}).get(place, "house"),
             }
             for place in usage

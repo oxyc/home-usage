@@ -99,7 +99,7 @@ function ticks(max, n = 3) {
 }
 const R = 36; // room for the numbers on the right
 function grid(max, PW, T, H, n) {
-  const { l, top, d } = ticks(Math.max(max, .001), n), y = v => T + H * (1 - v / top), short = t => top < 10000 ? num(t, d) : t ? `${num(t / 1000, l[1] % 1000 ? 1 : 0)}k` : "0";
+  const { l, top, d } = ticks(Math.max(max, .001), n), y = v => T + H * (1 - v / top), short = t => top < 10000 ? num(t, d) : t >= 1e6 ? `${num(t / 1e6, t % 1e6 ? 1 : 0)}M` : t ? `${num(t / 1000, l[1] % 1000 ? 1 : 0)}k` : "0";
   return { y, out: l.map(t => `<line x1="0" x2="${PW}" y1="${y(t)}" y2="${y(t)}" stroke="var(--grid)"/><text x="${PW + 6}" y="${y(t) + 4}">${short(t)}</text>`).join("") };
 }
 // A column of one or more parts from the bottom up, rounded at the top

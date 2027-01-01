@@ -708,7 +708,7 @@ function bars(groups, note) {
 const title = text => { const head = node("h2", text); head.append(chevron()); return head; };
 // The money page in short: the months, where most of it went and what is to pay
 function drawMoney() {
-  const { month, change, months, normal, groups } = DATA.money, known = soon();
+  const { month, change, months, normal, groups, low } = DATA.money, known = soon();
   $("money-card").hidden = !month && !known.length;
   const chart = node("div", null, "chart"), left = node("div"), both = node("div", null, "both");
   left.append(chart, node("div", null, "legend", { id: "money-legend" }));
@@ -717,7 +717,8 @@ function drawMoney() {
     month?.normal ? node("p", `${capital(thanNormal(month))}.${change ? ` Biggest change: ${groupName(change.group).toLowerCase()}, ${peso(Math.abs(change.pesos))} ${change.pesos > 0 ? "more" : "less"}.` : ""}`, "soft") : null,
     month && noStatement(month.last) ? node("p", `No new card statement since ${dayName(month.last)}.`, "soft") : null,
     month ? both : null,
-    known.length ? node("p", `${peso(sum(known.map(c => c.pesos ?? 0)))} to pay in the next 30 days, as far as known.`, "soft pay") : null);
+    known.length ? node("p", `${peso(sum(known.map(c => c.pesos ?? 0)))} to pay in the next 30 days, as far as known.`, "soft pay") : null,
+    low ? node("p", `${peso(Math.max(0, low[1]))} free to spend: the lowest the cash gets, on ${dayName(low[0])}.`, "soft pay") : null);
   if (!month) return;
   columns(chart, months.map((m, i) => ({ parts: KINDS.map(([name], k) => [name, Math.max(0, cash(m.parts[k]))]), faint: !m.whole, on: i === months.length - 1, label: when(m.month + "-01", { month: "short" }).slice(0, 3) })), 120, `Spending by month, in ${unit()}`, null, normal && cash(normal));
   legend("money-legend", [...KINDS.filter((_, k) => months.some(m => m.parts[k] > 0)), ...(normal ? [["", "A normal month", "dash"]] : [])]);

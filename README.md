@@ -28,6 +28,7 @@ The page about money is for everything that you pay, in both homes together. It 
 - What is known to be paid in the next 30 days
 - Each month against a normal one: what comes by itself, what is bought day to day, and single big purchases
 - Where it went, by group, by shop and down to every purchase, and how far each group is from normal
+- The cash of the next 12 months if you buy nothing that wasn't planned. Its lowest point is what is free to spend
 - What is fixed every month, and what is left of your instalments, until the last one
 - What was on your grocery receipts
 - What your company pays, if you have one, and the euros it exchanged for pesos. It is never a part of your own spending
@@ -66,7 +67,13 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
      such as `"2027-11"`. These are your own numbers, so they never count as money that was spent. Leave out what is on
      the card or in `money.json`, or it counts twice.
    - `company`: the `name` of a company of yours, and the `bills` that it pays for you, named as on the page, such as
-     `UTE Flat`. They are left out of your own spending. Leave it out if you have none.
+     `UTE Flat`. They are left out of your own spending. `expected` is what it pays once in a while, each with a `name`,
+     a `due` day, and `pesos` or `usd`. Leave it all out if you have no company.
+   - `forecast`: for the cash of the next 12 months, which starts from the balance in `accounts.json`. `income` and
+     `transfers` come back every month, each with a `name`, a `day`, and `pesos` or `usd`. `months` has the months with
+     another amount. `card_day` is when you pay the card. `groups` are the groups of `money.json` that you can't do
+     without, such as groceries: they count with their usual amount. `card` are instalments that aren't on a statement
+     yet: `pesos` a month, `of` how many, and the `first` month.
    - `links`: the apps at the top. One without a `url` is shown as not ready. `icon` is `home`, `camera`, `play`,
      `basket`, `wifi`, `bolt` or `globe`, or the path of a picture, such as `icons/films.png`. Git ignores `icons/`.
 3. Save your UTE login in the keychain. The user name is your cédula, or the RUT for a company, without dots or
@@ -112,13 +119,16 @@ it they only say what is known so far. Without the file they don't show spending
 ```
 
 What left your bank accounts comes from `accounts.json`, up to and including the day in `until`. `paid` are your own
-bills: one with the same name and pesos isn't shown as still to pay. It never adds to your spending. `company` has what
-the company paid and the euros it exchanged. `eur` is optional. Without the file only the company's bills are known:
+bills and fixed costs: one with the same name and pesos isn't shown as still to pay. It never adds to your spending.
+`balance` is what your accounts had together at the end of `day`, in pesos and in dollars. `company` has what the
+company paid, the euros it exchanged and the pesos that it has left. `eur` and the balances are optional. Without the
+file only the company's bills are known, and there is no forecast:
 
 ```json
-{"until": "2026-12-31", "paid": [{"day": "2026-12-28", "what": "UTE Beach house", "pesos": 3100}],
+{"until": "2026-12-31", "balance": {"day": "2026-12-31", "pesos": 41000, "usd": 900},
+ "paid": [{"day": "2026-12-28", "what": "UTE Beach house", "pesos": 3100}],
  "company": {"costs": [{"day": "2026-12-07", "what": "Social security", "pesos": 9800}],
-             "exchanges": [{"day": "2026-12-22", "pesos": 21500, "eur": 500}]}}
+             "exchanges": [{"day": "2026-12-22", "pesos": 21500, "eur": 500}], "balance": 12400}}
 ```
 
 - `bills` and `subscriptions` are the groups that come back every month. So does anything that ends in `, instalments`.
