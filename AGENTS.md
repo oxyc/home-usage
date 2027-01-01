@@ -9,6 +9,9 @@ README.md says how to set up and update. Questions about usage are best answered
 | `ute_status` | `place`, `read_at`, `tariff` (TRS simple, TRD doble, TRT triple), `peak_start`, `bill_since`, `bill_kwh`, `bill_pesos` |
 | `ute_complete` | `place`, once its whole history has been read |
 | `internet` | `day`, `down_gb`, `up_gb` (decimal GB) |
+| `water` | `place`, `since`, `until` (days the meter was read), `m3` (whole m³), `real` (0 if OSE estimated it) |
+| `water_bills` | `place`, `issued`, `due`, `pesos`, `paid` |
+| `water_cuts` | `place`, `notice` (the end of its address on ose.com.uy), `planned`, `since`, `until` (local time), `area`, `why` |
 
 ```sh
 sqlite3 usage.db "SELECT place, substr(start,1,10) day, round(sum(kwh),1) FROM hours GROUP BY place, day ORDER BY day DESC LIMIT 14"
@@ -22,8 +25,8 @@ ssh root@<server> incus exec home-usage -- journalctl -u home-usage -n 30 --no-p
 ssh root@<server> incus exec home-usage -- systemctl start home-usage                  # update now
 ```
 
-- What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the UTE login. Test before
-  pushing. For a change now: `systemctl start home-usage-code` in the container.
+- What is pushed to `main`, here or in ha-ute-usage, runs on the server within the hour, with the logins of UTE and OSE.
+  Test before pushing. For a change now: `systemctl start home-usage-code` in the container.
 - `config.json` and `icons/` only reach the server with `deploy/install.sh`, from the Mac.
 - This repo is public. Never commit `config.json`, `usage.db`, `weather.json`, `groceries.json`, `money.json`, `dollar.json` or `usage.html`, or put
   home names, addresses, account or ID numbers, receipts or real usage in code, commits or screenshots. `example.png`
@@ -34,5 +37,7 @@ ssh root@<server> incus exec home-usage -- systemctl start home-usage           
 - `insights.py` guesses who was home and when they cooked. Call these guesses when you answer from them. Hourly values
   can't tell a washing machine from a water heater, or a pump that stopped from something else that started.
 - `pull_ute.py` can be run as often as you like. It reads the last 7 days again and everything newer.
+- OSE has one number per month, in whole m³, and no more than the last 12 months and 5 bills. `pull_ose.py` needs its login
+  only with `--account`, and tries it once per run, because a wrong password again and again could lock the account.
 - Omada shows internet use in 1024-based GB. The table has decimal GB, like Antel's limit. Omada counts everything through
   the router, so Antel's own count can differ.

@@ -1,5 +1,5 @@
 [Unit]
-Description=Get the newest usage from UTE and build the page
+Description=Get the newest usage from UTE and OSE, and build the page
 Wants=network-online.target
 After=network-online.target
 
@@ -9,6 +9,8 @@ User=usage
 # The job can only change this folder, not its own code
 StateDirectory=home-usage
 Environment=HOME_USAGE_DATA=/var/lib/home-usage
+# First, because it is short and UTE may be tried again for half an hour. "-" goes on with UTE if this fails.
+ExecStart=-/usr/bin/python3 /opt/home-usage/pull_ose.py --account
 ExecStart=/opt/venv/bin/python /opt/home-usage/pull_ute.py
 # These run even when UTE fails, so that new code and settings always reach the page. "+" runs as root, who owns the
 # folder that is served.

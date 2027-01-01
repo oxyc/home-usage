@@ -2,6 +2,7 @@
   "homes": {"ROCHA": "Beach house", "": "Flat"},
   "drawings": {"Flat": "flat"},
   "internet": {"home": "Beach house", "limit_gb": 500},
+  "ose": {"home": "Beach house", "department": "ROCHA", "town": "PUNTA DEL DIABLO"},
   "weather": {"Beach house": [-34.6, -54.1]},
   "dates": [
     {"name": "Car tax for the whole year", "due": "2027-01-20", "note": "20% off if you pay it all at once.", "url": "https://www.sucive.gub.uy"}

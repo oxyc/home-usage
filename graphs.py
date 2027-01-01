@@ -144,6 +144,23 @@ def home(db, place, usage, lived, tariff_before):
     }
 
 
+def has_table(db, name):
+    return bool(db.execute("SELECT 1 FROM sqlite_master WHERE name = ?", (name,)).fetchone())
+
+
+def water(db, home):
+    """Return the months, the bills and the newest water cuts from OSE, all with the oldest first."""
+    def rows(query):
+        return db.execute(query, (home,)).fetchall()
+
+    return {
+        "home": home,
+        "months": rows("SELECT since, until, m3, real FROM water WHERE place = ? ORDER BY until"),
+        "bills": rows("SELECT issued, due, pesos, paid FROM water_bills WHERE place = ? ORDER BY issued, due"),
+        "cuts": rows("SELECT since, until, area, why FROM water_cuts WHERE place = ? ORDER BY since DESC LIMIT 8")[::-1],
+    }
+
+
 def picture(link):
     """Return a link with its picture inside, if it has one, so that the page stays one file."""
     path = DATA / link.get("icon", "")
@@ -170,6 +187,8 @@ def main():
         "groceries": json.loads(groceries.read_text()) if groceries.exists() else [],
         "money": json.loads(money.read_text()) if money.exists() else {},
         "dollar": json.loads(dollar.read_text()) if dollar.exists() else None,
+        # pull_ose.py makes the tables
+        "water": water(db, config["ose"]["home"]) if "ose" in config and has_table(db, "water") else None,
         "homes": {
             place: {
                 **home(db, place, usage[place], lived[place], before.get(place)),

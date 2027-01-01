@@ -1,5 +1,5 @@
 [Unit]
-Description=Get the weather and build the page
+Description=Get the weather and the water cuts, and build the page
 Wants=network-online.target
 # Not while the page is being built with new usage
 After=network-online.target home-usage.service
@@ -9,6 +9,8 @@ Type=oneshot
 User=usage
 StateDirectory=home-usage
 Environment=HOME_USAGE_DATA=/var/lib/home-usage
+# The page can do without new water cuts, so "-" goes on if this fails
+ExecStart=-/usr/bin/python3 /opt/home-usage/pull_ose.py
 # If this fails, the page isn't built, and it hides the old weather after six hours. "+" runs as root, who owns the
 # folder that is served.
 ExecStart=/usr/bin/python3 /opt/home-usage/pull_weather.py

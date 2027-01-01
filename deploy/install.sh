@@ -26,5 +26,7 @@ in_container bash -s <deploy/provision.sh
 
 echo "Done. If it has no UTE login yet:"
 echo "  ssh -t $host incus exec home-usage -t -- /opt/venv/bin/python /opt/home-usage/pull_ute.py --login"
+echo "And for water, if config.json has \"ose\":"
+echo "  ssh -t $host incus exec home-usage -t -- python3 /opt/home-usage/pull_ose.py --login"
 echo "Update now instead of in the morning:"
 echo "  ssh $host incus exec home-usage -- systemctl start home-usage"

@@ -410,6 +410,15 @@
           <div class="legend" id="net-legend"></div>
         </section>
       </div>
+      <section class="card" id="water-card">
+        <div class="due" id="water-due"></div>
+        <h2>Water</h2>
+        <p class="fig" id="water-fig" style="margin-top:6px"></p>
+        <p class="soft" id="water-note"></p>
+        <div class="chart" id="water"></div>
+        <p class="small" id="water-small" style="margin:8px 0 14px"></p>
+        <details id="water-cuts-box"><summary>Water cuts in the area</summary><ul class="facts" id="water-cuts" style="display:block;margin-top:0"></ul></details>
+      </section>
       <section class="card" id="weeks-card">
         <h2>Who was home where</h2><p class="soft">Guessed from the electricity. Tap a day.</p>
         <div class="weeks" id="weeks"></div>
@@ -426,6 +435,7 @@
         <details><summary id="table-name"></summary><div class="scroll" id="table"></div></details>
         <details><summary>A typical day by hour</summary><div class="scroll" id="table-typical"></div></details>
         <details><summary>Bills</summary><div class="scroll" id="table-bills"></div></details>
+        <details id="table-water-box"><summary>Water</summary><div class="scroll" id="table-water"></div><div class="scroll" id="table-water-bills"></div></details>
       </section>
       <footer class="small" id="foot"></footer>
     </main>
@@ -615,7 +625,26 @@ function worthALook(h) {
   }
   const windy = outside(h)?.days.slice(0, 3).find(d => d.gusts >= STRONG_WIND);
   if (windy) items.push({ warn: true, icon: "wind", to: "outside-card", title: `Strong wind ${windy.day === TODAY ? "today" : `on ${weekday(windy.day)}`}`, text: `Gusts up to ${num(windy.gusts)} km/h. Secure what can blow away.` });
+  items.push(...waterWorthALook(h));
   return items.map(i => ({ ...i, home: h.name }));
+}
+// The water cuts that aren't over, a bill that isn't paid, and a bill that didn't come. OSE normally sends one every month.
+const waterOf = h => DATA.water?.home === h.name ? DATA.water : null, clock = t => t.slice(11);
+const cutTime = ([since, until]) => since.slice(0, 10) === until.slice(0, 10) ? `${weekday(since.slice(0, 10))}, ${clock(since)}–${clock(until)}` : `${weekday(since.slice(0, 10))}, ${clock(since)} – ${weekday(until.slice(0, 10))}, ${clock(until)}`;
+const cutPlace = ([, , area, why]) => [area, why && capital(why.toLowerCase())].filter(Boolean).map(t => t.replace(/\.$/, "") + ".").join(" ");
+function waterWorthALook(h) {
+  const w = waterOf(h), items = [], now = new Date().toLocaleString("sv", { timeZone: "America/Montevideo" }).slice(0, 16).replace(" ", "T");
+  if (!w) return items;
+  for (const cut of w.cuts.filter(c => c[1] > now))
+    items.push({ warn: true, icon: "drop", to: "water-card", title: cut[0] > now ? `Water cut ${cutTime(cut)}` : `Water cut until ${cut[1].slice(0, 10) === TODAY ? "" : `${weekday(cut[1].slice(0, 10))}, `}${clock(cut[1])}`, text: `OSE says: ${cutPlace(cut)}` });
+  const open = w.bills.find(b => !b[3]), last = w.bills.at(-1)?.[0];
+  if (open) {
+    const wait = (Date.parse(open[1]) - Date.parse(TODAY)) / DAY;
+    if (wait < 0) items.push({ warn: true, icon: "drop", to: "water-card", title: `Water bill of ${peso(open[2])} was due ${weekday(open[1])}`, text: "OSE hasn't seen a payment yet." });
+    else if (wait <= 14) items.push({ icon: "drop", to: "water-card", title: `Water bill of ${peso(open[2])} due ${weekday(open[1])}`, text: inDays(wait) });
+  } else if (last && last < shift(TODAY, -40))
+    items.push({ icon: "drop", to: "water-card", title: `No water bill since ${dayName(last)}`, text: "One normally comes every month. OSE may be late, or the daily update has stopped." });
+  return items;
 }
 // The dates in config.json, for a month before, until this phone or computer is told that it's done
 const DONE = new Set(JSON.parse(localStorage.done ?? "[]")), dateKey = d => `${d.due} ${d.name}`;
@@ -838,6 +867,7 @@ function drawHome() {
   drawOutside(h);
   drawNet(h);
   drawBill(h);
+  drawWater(waterOf(h));
   drawTariffs(h);
   table("table-bills", ["Due", usd ? "US$" : "Pesos"], [...h.home.bills].reverse().map(([due, p]) => [when(due, { day: "numeric", month: "short", year: "numeric" }), num(cash(p))]));
   $("foot").textContent = `Electricity up to ${h.upTo}. UTE sends each hour about a day late. Costs are for the electricity with VAT, without the fixed charges. Updated ${DATA.made}.`;
@@ -1051,6 +1081,23 @@ function drawBill({ home, get, days }) {
   const shown = home.bills.slice(-12), items = shown.map(([d, p], i) => ({ parts: [["quiet", cash(p)]], label: i % 3 === (shown.length - 1) % 3 && i < shown.length - 1 ? when(d, { month: "short" }) : "", head: peso(p), text: `Due ${when(d, { day: "numeric", month: "short", year: "numeric" })}`, above: "" }));
   items.push({ parts: [["house", cash(next.pesos ?? 0)]], label: "Next", head: peso(next.pesos ?? 0), text: "Next bill, so far", above: next.pesos > Math.max(...shown.slice(-2).map(b => b[1])) ? num(cash(next.pesos)) : "" });
   columns($("bills"), items, 96, `The last bills and the next one, in ${unit()}`);
+}
+
+// OSE only counts whole m³, from one reading of the meter to the next
+function drawWater(w) {
+  $("water-card").hidden = $("table-water-box").hidden = !w?.months.length;
+  if ($("water-card").hidden) return;
+  const shown = w.months.slice(-12), [since, until, m3, real] = shown.at(-1), open = w.bills.find(b => !b[3]), last = w.bills.at(-1), year = d => when(d, { day: "numeric", month: "short", year: "numeric" });
+  $("water-due").hidden = !open;
+  if (open) { const text = node("div"); text.append(node("b", `${peso(open[2])} ${open[1] < TODAY ? "was " : ""}due ${weekday(open[1])}`)); fill("water-due", icon("date"), text); }
+  fill("water-fig", num(m3), node("small", "m³"));
+  $("water-note").textContent = `${span(since, until, false)}${real ? "" : ", estimated by OSE"}. ${num(sum(shown.map(m => m[2])))} m³ in the last ${shown.length} readings.`;
+  columns($("water"), shown.map(([a, b, v, read], i) => ({ parts: [[i === shown.length - 1 ? "house" : "quiet", v]], faint: !read, label: when(b, { month: "short" }).slice(0, 3), head: `${num(v)} m³`, text: `${span(a, b)}${read ? "" : ", estimated"}` })), 96, "Water by month, in m³");
+  $("water-small").textContent = [last?.[3] ? `The last bill was ${peso(last[2])}, and is paid.` : "", "OSE reads the meter once a month, in whole m³. One is 1,000 litres."].filter(Boolean).join(" ");
+  $("water-cuts-box").hidden = !w.cuts.length;
+  fill("water-cuts", ...[...w.cuts].reverse().map(cut => { const li = node("li"), row = node("div"), text = node("span"); text.append(node("b", cutTime(cut)), node("span", cutPlace(cut), "soft")); row.append(text); li.append(row); return li; }));
+  table("table-water", ["From", "To", "m³"], [...w.months].reverse().map(([a, b, v, read]) => [year(a), year(b), `${num(v)}${read ? "" : " (estimated)"}`]));
+  table("table-water-bills", ["Bill from", "Due", usd ? "US$" : "Pesos", "Paid"], [...w.bills].reverse().map(([a, b, v, paid]) => [year(a), year(b), num(cash(v)), paid ? "Yes" : "No"]));
 }
 
 function drawOutside(h) {

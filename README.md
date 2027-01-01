@@ -1,8 +1,8 @@
 # Home usage
 
-A start page for home: links to your apps, and graphs of your electricity from [UTE](https://www.ute.com.uy/) and your
-internet use, in Uruguay. Everything is stored in one SQLite file that you keep, so you can also ask it anything with
-SQL.
+A start page for home: links to your apps, and graphs of your electricity from [UTE](https://www.ute.com.uy/), your water
+from [OSE](https://www.ose.com.uy/) and your internet use, in Uruguay. Everything is stored in one SQLite file that you
+keep, so you can also ask it anything with SQL.
 
 ![The page with invented data](example.png)
 
@@ -21,6 +21,7 @@ It has one page per home, with a switch between them, and opens on the one you u
 - What lunch, dinner and the whole day used over time, in kWh and pesos
 - What each UTE tariff would have cost for the same usage, month by month
 - Your past UTE bills and the next one so far
+- Water by month, whether the bill is paid, and OSE's water cuts in your town, also the planned ones
 - Internet use per day, how much of your monthly limit is gone, and how many days until it starts over
 
 Money is in pesos, or in US dollars at today's rate if you pick **US$** next to the periods. The page remembers it.
@@ -44,6 +45,8 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
    - `tariff_before`: only if a home changed tariff before you started. UTE only tells the one of now. For example
      `{"Beach house": "TRS"}`, with `TRS` for simple, `TRD` for doble and `TRT` for triple. Later changes are noticed.
    - `internet`: which home it belongs to, and the monthly limit.
+   - `ose`: which home has water from OSE, and the department and the town as OSE writes them in its list of
+     [water cuts](https://www.ose.com.uy/interrupciones/imprevistos). Leave it out if you don't want the water.
    - `weather`: latitude and longitude of each home. They go to [Open-Meteo](https://open-meteo.com/), so round them to
      one decimal. Leave it out if you don't want the weather.
    - `dates`: shown from 30 days before `due` until you tap Done. Done is remembered per phone or computer.
@@ -60,6 +63,7 @@ You need a smart meter (UTE's app shows hourly bars under **Mi consumo**), a Mac
 
 ```sh
 uv run pull_ute.py       # the first time takes several minutes, later ones seconds
+python3 pull_ose.py      # the newest water cuts
 python3 pull_weather.py  # the page hides weather that is more than six hours old
 python3 graphs.py        # builds usage.html
 ```
@@ -89,8 +93,8 @@ Spending comes from `money.json`: card purchases and bills, oldest first, each i
 ## On a server and your phone
 
 `deploy/` runs it in a small container on a server with [Incus](https://linuxcontainers.org/incus/), and everything
-updates by itself: the newest hours from UTE every morning, the weather every hour, and new code from GitHub within the
-hour.
+updates by itself: the newest hours from UTE and the water every morning, the weather and water cuts every hour, and new
+code from GitHub within the hour.
 [Tailscale](https://tailscale.com/) shows the page to your own devices only.
 
 1. Make an empty Debian 13 container called `home-usage`, and serve the folder that the page ends up in.
@@ -109,14 +113,16 @@ hour.
    deploy/install.sh root@<server>
    ```
 
-3. It ends with the command that asks for the UTE login. The login is saved in the container, only for this job.
+3. It ends with the commands that ask for the UTE login and for the one of
+   [OSE's site for customers](https://facturas.ose.com.uy/SGCv10WebClient/MenuServiciosAlCliente.faces), which has your
+   water use and bills. They are saved in the container, only for this job.
 4. Open `https://<server>.<tailnet>.ts.net/` in Safari on the phone, then Share → Add to Home Screen.
 
 From then on the server has the newest `usage.db`. Run `install.sh` again after changing `config.json` or `icons/`,
 which aren't on GitHub.
 
 If you forked this, change the addresses in `deploy/provision.sh`. Whoever can push to that repo can run code where your
-UTE login is.
+logins are.
 
 ## Good to know
 
@@ -130,5 +136,8 @@ UTE login is.
   page changes by itself after about a week, and compares the new home with the one you lived in before.
 - Costs are for the electricity with VAT. The fixed charge and the contracted power come on top.
 - The page warns at the top when nothing new has come from UTE for a few days.
-- The password is only sent to UTE's own login address. This only reads.
-- UTE doesn't document this data and can change or close it without notice. This project is not affiliated with UTE.
+- OSE reads the meter once a month and counts whole m³, so there is nothing per day. Water use and bills need a server,
+  because that is where the OSE login is saved.
+- The passwords are only sent to UTE's and OSE's own login addresses. This only reads.
+- UTE and OSE don't document this data and can change or close it without notice. This project is not affiliated with
+  them.
