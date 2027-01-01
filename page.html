@@ -994,9 +994,12 @@ function drawOutside(h) {
   // A whole day starts in the night, so show it from the morning on
   $("outside-hours").scrollLeft = day ? strip[0].cells[7].offsetLeft - strip[0].cells[1].offsetLeft : 0;
   const rows = table("outside-days", ["Tap a day", "°C", "Rain", "Gusts, km/h", "UV"], w.days.map(d => ["", `${num(d.min)}–${num(d.max)}`, `${num(d.rain)}%`, num(d.gusts), num(d.uv)])).rows;
+  // Open-Meteo names a day after its worst hour, also at night. The middle one of the light hours tells more, but not
+  // that there can be thunder.
+  const mostly = d => d.code >= 95 ? d.code : median(w.hours.filter(t => t.light && t.hour.startsWith(d.day)).map(t => t.code));
   w.days.forEach((d, i) => {
     const on = d.day === (day ?? w.days[0].day), b = node("button", null, null, { type: "button", "aria-pressed": on });
-    b.append(node("b", d.day === TODAY ? "Today" : when(d.day, { weekday: "long" })), node("small", sky(d.code)));
+    b.append(node("b", d.day === TODAY ? "Today" : when(d.day, { weekday: "long" })), node("small", sky(mostly(d))));
     rows[i + 1].cells[0].append(b);
     rows[i + 1].className = on ? "on" : "";
     rows[i + 1].onclick = () => {
